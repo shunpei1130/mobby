@@ -202,7 +202,7 @@
     <section class="banner" aria-labelledby="headline">
       <div class="wrap intro">
         <div class="pitch">
-          <h1 id="headline">あなたは、<br>どの<span>モビー<svg aria-hidden="true" viewBox="0 0 260 17" preserveAspectRatio="none"><path d="M6 13Q136 -2 254 8" stroke="white" stroke-width="10" fill="none" stroke-linecap="round"/></svg></span>？</h1>
+          <h1 id="headline">あなたは<br>どの<span>モビー<svg aria-hidden="true" viewBox="0 0 260 17" preserveAspectRatio="none"><path d="M6 13Q136 -2 254 8" stroke="white" stroke-width="10" fill="none" stroke-linecap="round"/></svg></span>？</h1>
           <p>40問に答えて、あなたにぴったりの<br class="small">モビーを見つけよう！</p>
           <a class="big-link" href="#tests">診断をえらぶ<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></a>
         </div>
@@ -211,12 +211,12 @@
             <g stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke="currentColor" fill="white">
               <use href="#i-spark" x="122" y="44" width="39" height="48"/>
               <use href="#i-spark" x="166" y="26" width="19" height="28"/>
-              <use href="#i-spark" x="568" y="283" width="34" height="45"/>
-              <path d="M13 139q-10-18 1-21t14 15m-5-29 8-23m11 29 21-14" fill="none" stroke-width="6" transform="translate(22 30) rotate(-20 31 110)"/>
+              <use href="#i-spark" x="610" y="278" width="34" height="45"/>
+              <path d="M3 132l-18-9m32-10L4 93m37 12 1-23" fill="none" stroke-width="6" transform="translate(23 13) rotate(-7 31 110)"/>
               <path d="M526 89C516 72 479 52 494 34q14-15 31 8c8-37 44-31 39-5-4 20-23 39-38 52Z" fill="#ff779e" transform="rotate(12 526 50)"/>
               <path d="M539 33q6-10 13-6" fill="none" stroke="white"/>
-              <path d="M622 145l18-18m-9 34 24-4m-25 22 16 7" fill="none" stroke-width="6"/>
-              <path d="M6 298l25 12 11-25 23 11 12-23" stroke="#168bff" stroke-width="10" fill="none" transform="rotate(26 42 284)"/>
+              <path d="M615 122l12-20m1 33 24-9m-17 27 16 2" fill="none" stroke-width="6"/>
+              <path d="M6 298l25 12 11-25 23 11 12-23" stroke="#168bff" stroke-width="10" fill="none" transform="translate(0 23) rotate(26 42 284)"/>
             </g>
           </svg>
           <div class="hero-model-stage">
@@ -229,7 +229,7 @@
             <strong id="heroCharacterName" aria-live="polite">もびりん</strong>
             <button id="next" aria-label="次のモビー"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button>
           </div>
-          <span id="hint">ほっぺをひっぱってみて！<svg viewBox="0 0 56 32" aria-hidden="true"><path d="M53 3Q48 30 5 20m10-8L4 20l10 10"/></svg></span>
+          <span id="hint">ほっぺをひっぱって！<svg viewBox="0 0 56 32" aria-hidden="true"><path d="M53 29Q47 5 5 9m11-7L5 9l10 11"/></svg></span>
         </div>
       </div>
       <svg class="wave" viewBox="0 0 1440 52" preserveAspectRatio="none" aria-hidden="true"><path fill="white" d="M0 23Q90 -10 180 23T360 23T540 23T720 23T900 23T1080 23T1260 23T1440 23V52H0Z"/></svg>
@@ -411,7 +411,7 @@
       <!-- お問い合わせフォーム -->
       <div class="faq-contact-form">
         <h3 style="font-size:1.2rem;margin-bottom:16px;color:var(--color-forest);">お問い合わせ</h3>
-        <form id="faqContactForm">
+        <form id="faqContactForm" method="post" action="/api/contact">
           <div class="form-group">
             <label for="faqEmail"
               style="display:block;margin-bottom:6px;font-weight:700;color:var(--color-earth);font-size:0.95rem;">メールアドレス</label>

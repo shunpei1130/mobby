@@ -975,7 +975,8 @@
     const body = document.createElement('img');
     body.className = 'hero-model-pull-body';
     body.alt = '';
-    body.src = pullConfig.body;
+    body.fetchPriority = 'low';
+      body.src = pullConfig.body;
     const eye = pullConfig.eyes?.length || pullConfig.defaultEye
       ? document.createElement('img')
       : null;
@@ -1058,7 +1059,7 @@
     const slide = slides[current];
     const parts = getPullParts(slide);
     if (slide.contains(event.target) && parts?.body.naturalWidth && parts.eye?.naturalWidth && beginPullDrag(event, slide)) {
-      hint.hidden = true;
+      hint.style.visibility = 'hidden';
       return;
     }
     const side = event.target.closest('.hero-model-slide')?.dataset.position;
