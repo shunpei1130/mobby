@@ -72,6 +72,14 @@
   .nk-popup__head { padding-right: 25px; }
   .nk-popup__icon { width: 56px; height: 56px; }
 }
+#storefront {
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0;
+  border: none; background: white; color: var(--ink); text-align: center;
+}
+#storefront p { margin: 36vh 16px 18px; font-weight: 700; }
+#storefront button { padding: 12px 24px; border-radius: 30px; background: var(--yellow); }
+#storefront iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; }
+#storefront:has(iframe:not([hidden])) :is(p,button) { display: none; }
 
 /* Character gallery */
 #encyclopediaPopup {

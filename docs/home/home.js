@@ -174,3 +174,57 @@ document.getElementById("faqContactForm")?.addEventListener("submit", async (e) 
     submitBtn.textContent = originalText || "送信";
   }
 });
+
+// Only campaign links need the original storefront. Open after its initial
+// pageshow reset so a slow first visit can't close the reservation panel.
+function openReservationEntry() {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'storefront';
+  dialog.setAttribute('aria-label', '購入・予約');
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  status.textContent = '予約画面を読み込んでいます…';
+  const cancel = document.createElement('button');
+  cancel.textContent = 'トップに戻る';
+  cancel.onclick = () => dialog.close();
+  const frame = document.createElement('iframe');
+  frame.title = '購入・予約';
+  frame.hidden = true;
+  dialog.append(status, cancel, frame);
+  document.body.append(dialog);
+  dialog.showModal();
+  lockPageScroll();
+  let observer;
+  dialog.addEventListener('close', () => {
+    observer?.disconnect();
+    dialog.remove();
+    unlockPageScroll();
+  }, { once: true });
+
+  frame.addEventListener('load', () => {
+    requestAnimationFrame(() => {
+      if (!dialog.open) return;
+      const store = frame.contentWindow;
+      const panel = frame.contentDocument?.getElementById('pricePopup');
+      if (!panel || typeof store.openPopup !== 'function') {
+        status.textContent = '予約画面を読み込めませんでした。時間をおいて再度お試しください。';
+        return;
+      }
+      const checkout = frame.contentDocument.getElementById('checkoutOverlay');
+      frame.hidden = false;
+      store.openPopup('pricePopup');
+      panel.querySelector('.popup-close').focus({preventScroll:true});
+      observer = new MutationObserver(() => {
+        if (!panel.classList.contains('is-open') && !checkout?.classList.contains('show')) dialog.close();
+      });
+      observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+      if (checkout) observer.observe(checkout, { attributes: true, attributeFilter: ['class'] });
+      const url = new URL(location.href);
+      url.searchParams.delete('openPricePopup');
+      history.replaceState(history.state, '', url);
+    });
+  }, { once: true });
+  frame.src = 'reservation.html?skipSplash=1';
+}
+
+if (new URLSearchParams(location.search).get('openPricePopup') === 'true') openReservationEntry();

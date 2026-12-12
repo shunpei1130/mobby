@@ -976,7 +976,7 @@
     body.className = 'hero-model-pull-body';
     body.alt = '';
     body.fetchPriority = 'low';
-      body.src = pullConfig.body;
+    body.src = pullConfig.body;
     const eye = pullConfig.eyes?.length || pullConfig.defaultEye
       ? document.createElement('img')
       : null;

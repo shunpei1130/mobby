@@ -145,162 +145,148 @@ const SCHOOL_NOTE_NAME_ALIASES = {
   "購買前溜まり場モビー": "購買前たまり場モビー"
 };
 
-function normalizeSchoolNoteName(rawName = "") {
-  return String(rawName || "")
-    .replace(/\.[^.]+$/, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+// Public series only. Keep archived series out of the results.
+function initEncyclopedia() {
+  const popup = document.getElementById('encyclopediaPopup');
+  if (!popup) return;
+  const get = id => popup.querySelector('#' + id);
+  const browse = get('encyBrowse');
+  const detail = get('encyDetail');
+  const results = get('encyResults');
+  if (popup.dataset.galleryReady) {
+    detail.hidden = true;
+    browse.hidden = false;
+    get('encyCount').textContent = get('encyGrid').querySelectorAll('button:not([hidden])').length + '件';
+    return;
+  }
 
-const SCHOOL_NOTE_LOOKUP = ENCYCLOPEDIA_DATA
-  .filter((item) => item.cat === "school_m" || item.cat === "school_f")
-  .reduce((acc, item) => {
-    acc[normalizeSchoolNoteName(item.name)] = item;
-    return acc;
-  }, {});
+  const series = {
+    school_m: { label: '学校男子', title: '学校', path: '16school' },
+    school_f: { label: '学校女子', title: '学校', path: '16school' },
+    stan: { label: '推し活', path: '16stan' },
+    love: { label: 'メンヘラ', path: '16love' },
+    romance: { label: '恋愛', path: '16renai' },
+    nyako: { label: 'にゃん恋', path: '16nyako' }
+  };
+  const search = get('encySearch');
+  const count = get('encyCount');
+  const grid = get('encyGrid');
+  const filters = get('encyFilters');
+  const template = get('encyTemplate');
+  const portrait = get('encyImage');
+  let selected = 'all';
+  let matches = [];
+  let position = 0;
 
-    // Public series only. Archived entries stay available to the existing lookup code.
-    function initEncyclopedia() {
-      const popup = document.getElementById('encyclopediaPopup');
-      if (!popup) return;
-      const get = id => popup.querySelector('#' + id);
-      const browse = get('encyBrowse');
-      const detail = get('encyDetail');
-      const results = get('encyResults');
-      if (popup.dataset.galleryReady) {
-        detail.hidden = true;
-        browse.hidden = false;
-        get('encyCount').textContent = get('encyGrid').querySelectorAll('button:not([hidden])').length + '件';
-        return;
-      }
+  function normalize(text) {
+    return text.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,
+      kana => String.fromCharCode(kana.charCodeAt(0) + 96));
+  }
 
-      const series = {
-        school_m: { label: '学校男子', title: '学校', path: '16school' },
-        school_f: { label: '学校女子', title: '学校', path: '16school' },
-        stan: { label: '推し活', path: '16stan' },
-        love: { label: 'メンヘラ', path: '16love' },
-        romance: { label: '恋愛', path: '16renai' },
-        nyako: { label: 'にゃん恋', path: '16nyako' }
-      };
-      const search = get('encySearch');
-      const count = get('encyCount');
-      const grid = get('encyGrid');
-      const filters = get('encyFilters');
-      const template = get('encyTemplate');
-      const portrait = get('encyImage');
-      let selected = 'all';
-      let matches = [];
-      let position = 0;
+  const entries = ENCYCLOPEDIA_DATA.filter(item => series[item.cat]).map(item => {
+    const category = series[item.cat];
+    const tile = template.content.firstElementChild.cloneNode(true);
+    tile.dataset.series = item.cat;
+    tile.querySelector('.ency-label').textContent = item.name;
+    tile.setAttribute('aria-label', category.label + '・' + item.name);
+    const image = tile.querySelector('img');
+    image.addEventListener('error', () => { image.hidden = true; });
+    image.src = item.img;
+    grid.append(tile);
+    const aliases = Object.keys(SCHOOL_NOTE_NAME_ALIASES).filter(alias => SCHOOL_NOTE_NAME_ALIASES[alias] === item.name);
+    const text = normalize([item.name, category.label, item.summary, item.catch, ...aliases].join(' '));
+    return { item, tile, text };
+  });
 
-      function normalize(text) {
-        return text.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,
-          kana => String.fromCharCode(kana.charCodeAt(0) + 96));
-      }
+  function filter() {
+    const words = normalize(search.value).trim().split(/\s+/);
+    matches = entries.filter(({ item, tile, text }) => {
+      const show = (selected === 'all' || item.cat === selected) && words.every(word => text.includes(word));
+      tile.hidden = !show;
+      return show;
+    });
+    count.textContent = matches.length + '件';
+    get('encyEmpty').hidden = matches.length > 0;
+    results.scrollTop = 0;
+  }
 
-      const entries = ENCYCLOPEDIA_DATA.filter(item => series[item.cat]).map(item => {
-        const category = series[item.cat];
-        const tile = template.content.firstElementChild.cloneNode(true);
-        tile.dataset.series = item.cat;
-        tile.querySelector('.ency-label').textContent = item.name;
-        tile.setAttribute('aria-label', category.label + '・' + item.name);
-        const image = tile.querySelector('img');
-        image.addEventListener('error', () => { image.hidden = true; });
-        image.src = item.img;
-        grid.append(tile);
-        const aliases = Object.keys(SCHOOL_NOTE_NAME_ALIASES).filter(alias => SCHOOL_NOTE_NAME_ALIASES[alias] === item.name);
-        const text = normalize([item.name, category.label, item.summary, item.catch, ...aliases].join(' '));
-        return { item, tile, text };
-      });
-
-      function filter() {
-        const words = normalize(search.value).trim().split(/\s+/);
-        matches = entries.filter(({ item, tile, text }) => {
-          const show = (selected === 'all' || item.cat === selected) && words.every(word => text.includes(word));
-          tile.hidden = !show;
-          return show;
-        });
-        count.textContent = matches.length + '件';
-        get('encyEmpty').hidden = matches.length > 0;
-        results.scrollTop = 0;
-      }
-
-      function selectSeries(key) {
-        selected = key;
-        for (const button of filters.children) {
-          button.setAttribute('aria-pressed', String(button.dataset.series === key));
-        }
-        filter();
-      }
-
-      for (const [key, category] of Object.entries({ all: { label: 'すべて' }, ...series })) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.series = key;
-        button.textContent = category.label;
-        button.addEventListener('click', () => selectSeries(key));
-        filters.append(button);
-      }
-
-      function showProfile(index) {
-        position = (index + matches.length) % matches.length;
-        const { item } = matches[position];
-        const category = series[item.cat];
-        browse.hidden = true;
-        detail.hidden = false;
-        detail.dataset.series = item.cat;
-        get('encyPager').hidden = matches.length < 2;
-        count.textContent = (position + 1) + ' / ' + matches.length;
-        portrait.hidden = false;
-        portrait.src = item.img;
-        get('encyCategory').textContent = category.label;
-        get('encyName').textContent = item.name;
-        get('encyCatch').textContent = item.catch;
-        get('encySummary').textContent = item.summary;
-        const start = get('encyStart');
-        start.href = category.path + '/index.html';
-        start.textContent = (category.title || category.label) + 'モビー診断へ';
-        detail.scrollTop = 0;
-      }
-
-      function backToList() {
-        detail.hidden = true;
-        browse.hidden = false;
-        count.textContent = matches.length + '件';
-        matches[position].tile.focus({ preventScroll: true });
-        matches[position].tile.scrollIntoView({ block: 'nearest' });
-      }
-
-      search.addEventListener('input', filter);
-      get('encyReset').addEventListener('click', () => {
-        search.value = '';
-        selectSeries('all');
-        search.focus();
-      });
-      grid.addEventListener('click', event => {
-        const tile = event.target.closest('.ency-tile');
-        const index = matches.findIndex(entry => entry.tile === tile);
-        if (index < 0) return;
-        showProfile(index);
-        get('encyBack').focus({ preventScroll: true });
-      });
-      portrait.addEventListener('error', () => { portrait.hidden = true; });
-      get('encyBack').addEventListener('click', backToList);
-      get('encyPrev').addEventListener('click', () => showProfile(position - 1));
-      get('encyNext').addEventListener('click', () => showProfile(position + 1));
-      popup.addEventListener('keydown', event => {
-        if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (detail.hidden) {
-          if (event.key !== 'Escape' || event.target !== search || !search.value) return;
-          search.value = '';
-          filter();
-        } else if (event.key === 'Escape') {
-          backToList();
-        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-          showProfile(position + (event.key === 'ArrowLeft' ? -1 : 1));
-        } else return;
-        event.preventDefault();
-        event.stopPropagation();
-      });
-      selectSeries('all');
-      popup.dataset.galleryReady = 'true';
+  function selectSeries(key) {
+    selected = key;
+    for (const button of filters.children) {
+      button.setAttribute('aria-pressed', String(button.dataset.series === key));
     }
+    filter();
+  }
+
+  for (const [key, category] of Object.entries({ all: { label: 'すべて' }, ...series })) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.series = key;
+    button.textContent = category.label;
+    button.addEventListener('click', () => selectSeries(key));
+    filters.append(button);
+  }
+
+  function showProfile(index) {
+    position = (index + matches.length) % matches.length;
+    const { item } = matches[position];
+    const category = series[item.cat];
+    browse.hidden = true;
+    detail.hidden = false;
+    detail.dataset.series = item.cat;
+    get('encyPager').hidden = matches.length < 2;
+    count.textContent = (position + 1) + ' / ' + matches.length;
+    portrait.hidden = false;
+    portrait.src = item.img;
+    get('encyCategory').textContent = category.label;
+    get('encyName').textContent = item.name;
+    get('encyCatch').textContent = item.catch;
+    get('encySummary').textContent = item.summary;
+    const start = get('encyStart');
+    start.href = category.path + '/index.html';
+    start.textContent = (category.title || category.label) + 'モビー診断へ';
+    detail.scrollTop = 0;
+  }
+
+  function backToList() {
+    detail.hidden = true;
+    browse.hidden = false;
+    count.textContent = matches.length + '件';
+    matches[position].tile.focus({ preventScroll: true });
+    matches[position].tile.scrollIntoView({ block: 'nearest' });
+  }
+
+  search.addEventListener('input', filter);
+  get('encyReset').addEventListener('click', () => {
+    search.value = '';
+    selectSeries('all');
+    search.focus();
+  });
+  grid.addEventListener('click', event => {
+    const tile = event.target.closest('.ency-tile');
+    const index = matches.findIndex(entry => entry.tile === tile);
+    if (index < 0) return;
+    showProfile(index);
+    get('encyBack').focus({ preventScroll: true });
+  });
+  portrait.addEventListener('error', () => { portrait.hidden = true; });
+  get('encyBack').addEventListener('click', backToList);
+  get('encyPrev').addEventListener('click', () => showProfile(position - 1));
+  get('encyNext').addEventListener('click', () => showProfile(position + 1));
+  popup.addEventListener('keydown', event => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (detail.hidden) {
+      if (event.key !== 'Escape' || event.target !== search || !search.value) return;
+      search.value = '';
+      filter();
+    } else if (event.key === 'Escape') {
+      backToList();
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      showProfile(position + (event.key === 'ArrowLeft' ? -1 : 1));
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  selectSeries('all');
+  popup.dataset.galleryReady = 'true';
+}
