@@ -91,25 +91,32 @@
   }
 
   function renderAccountChoices(element, diagnosis) {
+    const stan = diagnosis.source === "16stan";
     element.innerHTML = `
       <section class="mobby-accounts" aria-label="公式LINEの友だち追加">
-        <div class="mobby-accounts-title">LINEでどっちと話す？</div>
-        <div class="mobby-account-note">選んだ相手にこの診断結果を連携できます。<br>すでに友だちの人もここから連携してね。</div>
+        <div class="mobby-accounts-title">LINEで誰と話す？</div>
+        <div class="mobby-account-note">${stan ? "Mobbyに" : "Mobby・マツルモビーに"}結果を連携できます。<br>すでに友だちの人もここから連携してね。</div>
         <a class="mobby-account" href="#" data-account="mobby">
           <span><strong>Mobby</strong>
             <small>診断結果をもとに、あなたのことをもっと話そう！</small>
           </span>
           <b>友だち追加</b>
         </a>
-        <a class="mobby-account mobby-account-fan" href="#" data-account="matsuru">
+        <a class="mobby-account mobby-account-fan" href="${stan ? "https://lin.ee/ODOKdtO" : "#"}" data-account="matsuru" referrerpolicy="no-referrer">
           <span><strong>マツルモビー</strong>
             <small>推し活が大好き！<br>推しの話、聞かせてね♡</small>
           </span>
           <b>友だち追加</b>
         </a>
+        <a class="mobby-account mobby-account-awake" href="https://lin.ee/SpBpKCB" data-account="awake" referrerpolicy="no-referrer">
+          <span><strong>覚醒モビー</strong>
+            <small>モビーが覚醒モードに！<br>あんなことやこんなことまで話してくれるよ。</small>
+          </span>
+          <b>友だち追加</b>
+        </a>
         <div role="status" data-line-ai-mobby-status></div>
       </section>`;
-    for (const link of element.querySelectorAll("[data-account]")) {
+    for (const link of element.querySelectorAll('[data-account][href="#"]')) {
       link.addEventListener("click", event => {
         if (link.getAttribute("href") !== "#") return;
         event.preventDefault();
@@ -430,7 +437,7 @@
 
     renderedNodes.add(element);
     const diagnosis = parseDiagnosis(element);
-    if (["16school", "16love", "16renai", "16night"].includes(diagnosis?.source)) {
+    if (["16school", "16love", "16renai", "16night", "16stan"].includes(diagnosis?.source)) {
       renderAccountChoices(element, diagnosis);
       return;
     }

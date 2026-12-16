@@ -33,6 +33,12 @@
   background: linear-gradient(110deg,#fff1f7,#f7efff);
   border-color: #f3c9e4;
 }
+.mobby-accounts .mobby-account-awake {
+  color: #462987;
+  background: linear-gradient(110deg,#efe9ff,#e7f3ff);
+  border-color: #d4c6fa;
+}
+.mobby-account-awake strong::before { content: "✦"; margin-right: 5px; color: #7641df; }
 .mobby-account strong { display: block; font-size: 16px; font-weight: 800; }
 .mobby-account small { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; }
 .mobby-account b {
