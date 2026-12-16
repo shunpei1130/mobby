@@ -963,6 +963,8 @@
   <script defer src="/shared/quiz-sets.js"></script>
   <script defer src="/shared/quiz-toys.js"></script>
   <script defer src="/shared/quiz-stage.js"></script>
+  <link rel="stylesheet" href="../shared/line-ai-mobby-cta.css">
+  <script src="../shared/line-ai-mobby-cta.js"></script>
 </head>
 
 <body>
@@ -1490,7 +1492,7 @@ requestAnimationFrame(() => render());
             const shareUrl = encodeURIComponent(shareUrlRaw);
             const lineShareHref = getPreferredLineShareUrl(shareTextRaw, shareUrlRaw);
             const lineShareTarget = getPreferredLineShareTarget();
-            app.innerHTML = `<div class="panel fade-in"><div class="result-hero"><p class="kicker">診断結果</p><h2 class="big" style="font-size:28px;">${ch.name}</h2><p class="text-body" style="color:var(--text-main);font-weight:600;font-size:16px;margin-bottom:16px;">${ch.catch}</p><div class="char-image-placeholder"><img src="img/${res.code}.webp" alt="${ch.name}"></div><div style="display:inline-block;background:var(--surface2);padding:6px 16px;border-radius:20px;font-size:12px;font-family:monospace;color:var(--text-sub);">TYPE: ${res.code}</div></div>
+            app.innerHTML = `<div class="panel fade-in"><div class="result-hero"><p class="kicker">診断結果</p><h2 class="big" style="font-size:28px;">${ch.name}</h2><p class="text-body" style="color:var(--text-main);font-weight:600;font-size:16px;margin-bottom:16px;">${ch.catch}</p><div class="char-image-placeholder"><img src="img/${res.code}.webp" alt="${ch.name}"></div><div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-line-choices></div><div style="display:inline-block;background:var(--surface2);padding:6px 16px;border-radius:20px;font-size:12px;font-family:monospace;color:var(--text-sub);">TYPE: ${res.code}</div></div>
   <div style="margin-top:24px;padding:20px;background:linear-gradient(135deg,rgba(201,160,80,0.1),rgba(155,109,255,0.1));border-radius:16px;border:1px solid var(--accent);text-align:center;"><p style="font-size:11px;font-weight:700;color:var(--accent);margin:0 0 8px;">🏆 あなたに向いてる業種</p><p style="font-size:24px;font-weight:700;margin:0;color:var(--accent);">${ch.bestJob}</p></div>
   <div style="margin-top:40px;"><p class="kicker" style="margin-bottom:16px;">4つの軸の傾向</p>${axisHtml}</div>${adjHtml}</div>
   <div class="panel fade-in" style="margin-top:24px;"><p class="kicker" style="margin-bottom:16px;">🎬 あなたの接客スタイル</p><p class="text-body" style="font-size:15px;line-height:1.9;margin:0;color:var(--text-main);">${ch.hook}</p></div>

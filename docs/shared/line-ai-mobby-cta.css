@@ -1,3 +1,60 @@
+.mobby-accounts {
+  box-sizing: border-box;
+  width: min(100%, 470px);
+  padding: 12px;
+  margin: 10px auto 14px;
+  border: 1px solid #d7e9e2;
+  border-radius: 20px;
+  background: #fff;
+  color: #203b32;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  text-align: center;
+}
+.mobby-accounts-title { font-size: 17px; font-weight: 800; line-height: 1.5; }
+.mobby-accounts .mobby-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px;
+  margin-top: 9px;
+  border: 1px solid #b9e7d2;
+  border-radius: 14px;
+  background: #effdf6;
+  color: #12553f;
+  text-align: left;
+  text-decoration: none;
+  line-height: 1.45;
+  letter-spacing: normal;
+  touch-action: manipulation;
+}
+.mobby-accounts .mobby-account-fan {
+  color: #793365;
+  background: linear-gradient(110deg,#fff1f7,#f7efff);
+  border-color: #f3c9e4;
+}
+.mobby-account strong { display: block; font-size: 16px; font-weight: 800; }
+.mobby-account small { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; }
+.mobby-account b {
+  flex: none;
+  padding: 9px 10px;
+  border-radius: 24px;
+  background: #008845;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mobby-accounts .mobby-account:is(:hover,:focus-visible) { outline: 2px solid currentColor; }
+.mobby-accounts [role=status]:not(:empty) { margin-top: 8px; font-size: 13px; line-height: 1.55; }
+.mobby-accounts .is-error { color: #a12d43; }
+.mobby-accounts .line-ai-mobby-cta__fallback-link { display:block; margin-top:8px; color:#145c4b; }
+@media(max-width:360px) {
+  .mobby-accounts { padding: 8px; }
+  .mobby-accounts .mobby-account { padding: 8px; gap: 5px; }
+  .mobby-account b { padding: 8px 6px; font-size: 11px; }
+}
+
 .line-ai-mobby-cta {
   width: min(100%, 620px);
   margin: 24px auto 0;

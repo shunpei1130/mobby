@@ -41,8 +41,33 @@
     }
   }
 
+  function renderAccountChoices(element, diagnosis) {
+    element.innerHTML = `
+      <section class="mobby-accounts" aria-label="公式LINEの友だち追加">
+        <div class="mobby-accounts-title">LINEでどっちと話す？</div>
+        <a class="mobby-account" href="#" data-line-ai-mobby-issue data-line-ai-mobby-ready="false">
+          <span><strong>Mobby</strong>
+            <small>${diagnosis ? "診断結果をもとに、あなたのことをもっと話そう！" : "今日あったこと、なんでも気軽に話してね！"}</small>
+          </span>
+          <b data-add-label>友だち追加</b>
+        </a>
+        <a class="mobby-account mobby-account-fan" href="https://lin.ee/ODOKdtO" target="_blank" rel="noopener noreferrer">
+          <span><strong>マツルモビー</strong>
+            <small>推し活が大好き！<br>推しの話、聞かせてね♡</small>
+          </span>
+          <b>友だち追加</b>
+        </a>
+        <div role="status" data-line-ai-mobby-status></div>
+      </section>`;
+  }
+
   function renderInitial(element) {
     const diagnosis = parseDiagnosis(element);
+    if (element.hasAttribute("data-line-choices") ||
+        ["16school", "16love", "16renai"].includes(diagnosis?.source)) {
+      renderAccountChoices(element, diagnosis);
+      return;
+    }
     const tiktok = isTikTokInAppBrowser();
     element.innerHTML = `
       <section class="line-ai-mobby-cta" aria-label="LINE AI Mobby">
@@ -81,6 +106,14 @@
     const fallbackLink = fallbackUrl
       ? `<a class="line-ai-mobby-cta__fallback-link" href="${fallbackUrl}">開かない場合はこちら</a>`
       : "";
+    const choices = element.querySelector(".mobby-accounts");
+    if (choices) {
+      const trigger = choices.querySelector("[data-line-ai-mobby-issue]");
+      trigger.classList.add("line-ai-mobby-cta__result");
+      trigger.querySelector("[data-add-label]").textContent = "LINEを開く";
+      if (fallbackLink) trigger.insertAdjacentHTML("afterend", fallbackLink);
+      return;
+    }
     element.innerHTML = `
       <section class="line-ai-mobby-cta" aria-label="LINE AI Mobby">
         <h3 class="line-ai-mobby-cta__headline">モビーと話そう！</h3>
@@ -132,11 +165,13 @@
     if (isLoading) {
       trigger.setAttribute("aria-busy", "true");
       trigger.setAttribute("aria-disabled", "true");
-      trigger.textContent = "準備中...";
+      (trigger.querySelector("[data-add-label]") || trigger).textContent = "準備中...";
     } else {
       trigger.removeAttribute("aria-busy");
       trigger.removeAttribute("aria-disabled");
-      trigger.textContent = "LINEでモビーを追加する";
+      const label = trigger.querySelector("[data-add-label]");
+      if (label) label.textContent = "友だち追加";
+      else trigger.textContent = "LINEでモビーを追加する";
     }
   }
 
@@ -148,6 +183,11 @@
     trigger.dataset.lineAiMobbyReady = "true";
     trigger.removeAttribute("aria-busy");
     trigger.removeAttribute("aria-disabled");
+    const label = trigger.querySelector("[data-add-label]");
+    if (label) {
+      label.textContent = "友だち追加";
+      return;
+    }
     trigger.textContent = data.usedDiagnosis === false ? "LINEでモビーを追加する" : "LINEで診断結果を連携する";
   }
 
@@ -290,6 +330,12 @@
   }
 
   function renderTikTokExternalBrowserGuide(element) {
+    const choices = element.querySelector(".mobby-accounts");
+    if (choices) {
+      choices.querySelector("[data-add-label]").textContent = "ブラウザで開く";
+      choices.querySelector("small").textContent = "右上の「…」からSafariかChromeで開いて、もう一度タップしてね。";
+      return;
+    }
     element.innerHTML = `
       <section class="line-ai-mobby-cta" aria-label="LINE AI Mobby">
         <h3 class="line-ai-mobby-cta__headline line-ai-mobby-cta__browser-guide-title">右上の「…」からブラウザで開いてね</h3>
@@ -326,7 +372,7 @@
       }
 
       applyPreparedOpenTarget(element, data);
-      if (shouldWaitForTapToOpen()) {
+      if (shouldWaitForTapToOpen() && !(element.hasAttribute("data-line-choices") && !data.usedDiagnosis)) {
         renderTapToOpenResult(element, data);
         if (data.sourceError) {
           console.warn("[LINE AI Mobby CTA] Falling back to LINE add URL.", data.sourceError);
@@ -366,7 +412,7 @@
         if (issueButton.dataset.lineAiMobbyReady === "true" && issueButton.getAttribute("href") !== "#") {
           if (shouldRenderPreparedResult(issueButton)) {
             const cached = openTargetCache.get(element);
-            if (cached?.data) {
+            if (cached?.data && !(element.hasAttribute("data-line-choices") && !cached.data.usedDiagnosis)) {
               event.preventDefault();
               renderTapToOpenResult(element, cached.data);
               return;
