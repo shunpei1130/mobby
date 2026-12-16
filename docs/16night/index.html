@@ -1486,13 +1486,25 @@ requestAnimationFrame(() => render());
                 return `<div class="axis-row"><span class="axis-name">${ax.name}</span><div class="axis-labels"><span>${ax.left}</span><span>${ax.right}</span></div><div class="axis-track"><div class="axis-center"></div><div class="axis-dot" style="left:${res.pos[k]}%"></div></div><div class="axis-meta"><span>${ax.left} ${left}%</span><span style="color:${confColor};font-weight:600;">${conf === "場面による" ? "⚖️ 場面による" : conf === "やや" ? `→ やや${winSide}寄り` : `✓ ${winSide}寄り`}</span><span>${ax.right} ${right}%</span></div></div>`;
             }).join("");
             const adjHtml = res.adjacentTypes.length > 0 ? `<div style="margin-top:24px;padding:16px;background:var(--surface2);border-radius:14px;border-left:4px solid #9b6dff;"><p style="font-size:13px;font-weight:600;color:#9b6dff;margin:0 0 8px;">⚖️ 場面によっては…</p><p style="font-size:13px;margin:0;line-height:1.6;">${res.adjacentTypes.map(t => `<span style="background:var(--surface);padding:2px 8px;border-radius:6px;margin-right:4px;">『${t.name}』</span>`).join("")}の傾向が出ることもあります。</p></div>` : "";
+            const lineDiagnosis = {
+                source: "16night", sourceLabel: "夜職モビー診断", pagePath: "/16night/",
+                resultId: res.code, resultName: ch.name, resultSummary: ch.catch,
+                traits: Object.entries(AXES).map(([key, axis]) =>
+                    axis.name + "：" + (res.hard[key] === "L" ? axis.left : axis.right)),
+                detailSections: [
+                    {title: "特徴", body: ch.hook},
+                    {title: "強み", body: ch.strength},
+                    {title: "気をつけたいこと", body: ch.weakness},
+                    {title: "向いている業種", body: ch.bestJob}
+                ]
+            };
             const shareTextRaw = `夜職モビー診断の結果は「${ch.name}」でした！🌙✨\n${ch.catch}\n向いてる業種：${ch.bestJob}\n\nあなたも診断してみて👇`;
             const shareUrlRaw = window.location.href.split("?")[0];
             const shareText = encodeURIComponent(shareTextRaw);
             const shareUrl = encodeURIComponent(shareUrlRaw);
             const lineShareHref = getPreferredLineShareUrl(shareTextRaw, shareUrlRaw);
             const lineShareTarget = getPreferredLineShareTarget();
-            app.innerHTML = `<div class="panel fade-in"><div class="result-hero"><p class="kicker">診断結果</p><h2 class="big" style="font-size:28px;">${ch.name}</h2><p class="text-body" style="color:var(--text-main);font-weight:600;font-size:16px;margin-bottom:16px;">${ch.catch}</p><div class="char-image-placeholder"><img src="img/${res.code}.webp" alt="${ch.name}"></div><div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-line-choices></div><div style="display:inline-block;background:var(--surface2);padding:6px 16px;border-radius:20px;font-size:12px;font-family:monospace;color:var(--text-sub);">TYPE: ${res.code}</div></div>
+            app.innerHTML = `<div class="panel fade-in"><div class="result-hero"><p class="kicker">診断結果</p><h2 class="big" style="font-size:28px;">${ch.name}</h2><p class="text-body" style="color:var(--text-main);font-weight:600;font-size:16px;margin-bottom:16px;">${ch.catch}</p><div class="char-image-placeholder"><img src="img/${res.code}.webp" alt="${ch.name}"></div><div id="line-ai-mobby-cta" data-line-ai-mobby-cta data-diagnosis="${encodeURIComponent(JSON.stringify(lineDiagnosis))}"></div><div style="display:inline-block;background:var(--surface2);padding:6px 16px;border-radius:20px;font-size:12px;font-family:monospace;color:var(--text-sub);">TYPE: ${res.code}</div></div>
   <div style="margin-top:24px;padding:20px;background:linear-gradient(135deg,rgba(201,160,80,0.1),rgba(155,109,255,0.1));border-radius:16px;border:1px solid var(--accent);text-align:center;"><p style="font-size:11px;font-weight:700;color:var(--accent);margin:0 0 8px;">🏆 あなたに向いてる業種</p><p style="font-size:24px;font-weight:700;margin:0;color:var(--accent);">${ch.bestJob}</p></div>
   <div style="margin-top:40px;"><p class="kicker" style="margin-bottom:16px;">4つの軸の傾向</p>${axisHtml}</div>${adjHtml}</div>
   <div class="panel fade-in" style="margin-top:24px;"><p class="kicker" style="margin-bottom:16px;">🎬 あなたの接客スタイル</p><p class="text-body" style="font-size:15px;line-height:1.9;margin:0;color:var(--text-main);">${ch.hook}</p></div>

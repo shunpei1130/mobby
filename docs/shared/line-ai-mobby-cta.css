@@ -47,8 +47,7 @@
 }
 .mobby-accounts .mobby-account:is(:hover,:focus-visible) { outline: 2px solid currentColor; }
 .mobby-accounts [role=status]:not(:empty) { margin-top: 8px; font-size: 13px; line-height: 1.55; }
-.mobby-accounts .is-error { color: #a12d43; }
-.mobby-accounts .line-ai-mobby-cta__fallback-link { display:block; margin-top:8px; color:#145c4b; }
+.mobby-account-note { font-size: 12px; line-height: 1.55; margin-top: 4px; color: #435950; }
 @media(max-width:360px) {
   .mobby-accounts { padding: 8px; }
   .mobby-accounts .mobby-account { padding: 8px; gap: 5px; }

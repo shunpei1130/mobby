@@ -1,7 +1,7 @@
 (function initMobbyLineAiCTA() {
   const LINE_ADD_ENDPOINT = "/api/line-ai/issue-link-token";
   const LINK_SESSION_ENDPOINT = "/api/line-ai/link-sessions";
-  const LINKABLE_SOURCES = new Set(["16school", "16stan", "16love", "16renai", "meeco"]);
+  const LINKABLE_SOURCES = new Set(["16school", "16night", "16stan", "16love", "16renai", "meeco"]);
   const TIKTOK_BROWSER_PATTERN = /(TikTok|musical_ly|Bytedance|ByteLocale|ByteFullLocale|Aweme|Toutiao|TTWebView|trill)/i;
   const renderedNodes = new WeakSet();
   const openTargetCache = new WeakMap();
@@ -41,17 +41,67 @@
     }
   }
 
+  // Only create a session for the account chosen by the visitor.
+  async function prepareChoice(element, link, diagnosis) {
+    const status = element.querySelector("[data-line-ai-mobby-status]");
+    if (isTikTokInAppBrowser()) {
+      status.textContent = "右上の「…」からSafariかChromeで開き、もう一度選んでね。";
+      return;
+    }
+    if (element.getAttribute("aria-busy") === "true") return;
+    const label = link.querySelector("b");
+    element.setAttribute("aria-busy", "true");
+    label.textContent = "準備中…";
+    status.textContent = "診断結果の連携を準備しています。";
+    try {
+      let data;
+      if (link.dataset.account === "matsuru") {
+        const response = await fetch("/api/matsuru-friend", {
+          method: "POST", headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({action:"start-result", diagnosis})
+        });
+        data = await response.json();
+        if (!response.ok || !data.ok) throw new Error("Session unavailable");
+      } else {
+        data = await createLinkSession(diagnosis);
+      }
+      if (!element.isConnected) return;
+      const url = new URL(data.liffUrl);
+      if (url.origin !== "https://liff.line.me") throw new Error("Unexpected LIFF URL");
+      link.href = url.href;
+      label.textContent = "LINEを開く";
+      status.textContent = "LINEが開かない場合は「LINEを開く」をタップしてね。";
+      const reset = () => {
+        window.removeEventListener("pagehide", reset);
+        if (link.href !== url.href) return;
+        link.href = "#";
+        label.textContent = "友だち追加";
+        status.textContent = "";
+      };
+      link.addEventListener("click", () => setTimeout(reset, 0), {once:true});
+      window.addEventListener("pagehide", reset, {once:true});
+      setTimeout(reset, 5 * 60 * 1000);
+      if (!shouldWaitForTapToOpen()) window.location.assign(url.href);
+    } catch {
+      label.textContent = "再試行";
+      status.textContent = "連携の準備ができませんでした。時間をおいてもう一度タップしてね。";
+    } finally {
+      element.removeAttribute("aria-busy");
+    }
+  }
+
   function renderAccountChoices(element, diagnosis) {
     element.innerHTML = `
       <section class="mobby-accounts" aria-label="公式LINEの友だち追加">
         <div class="mobby-accounts-title">LINEでどっちと話す？</div>
-        <a class="mobby-account" href="#" data-line-ai-mobby-issue data-line-ai-mobby-ready="false">
+        <div class="mobby-account-note">選んだ相手にこの診断結果を連携できます。<br>すでに友だちの人もここから連携してね。</div>
+        <a class="mobby-account" href="#" data-account="mobby">
           <span><strong>Mobby</strong>
-            <small>${diagnosis ? "診断結果をもとに、あなたのことをもっと話そう！" : "今日あったこと、なんでも気軽に話してね！"}</small>
+            <small>診断結果をもとに、あなたのことをもっと話そう！</small>
           </span>
-          <b data-add-label>友だち追加</b>
+          <b>友だち追加</b>
         </a>
-        <a class="mobby-account mobby-account-fan" href="https://lin.ee/ODOKdtO" target="_blank" rel="noopener noreferrer">
+        <a class="mobby-account mobby-account-fan" href="#" data-account="matsuru">
           <span><strong>マツルモビー</strong>
             <small>推し活が大好き！<br>推しの話、聞かせてね♡</small>
           </span>
@@ -59,15 +109,17 @@
         </a>
         <div role="status" data-line-ai-mobby-status></div>
       </section>`;
+    for (const link of element.querySelectorAll("[data-account]")) {
+      link.addEventListener("click", event => {
+        if (link.getAttribute("href") !== "#") return;
+        event.preventDefault();
+        prepareChoice(element, link, diagnosis);
+      });
+    }
   }
 
   function renderInitial(element) {
     const diagnosis = parseDiagnosis(element);
-    if (element.hasAttribute("data-line-choices") ||
-        ["16school", "16love", "16renai"].includes(diagnosis?.source)) {
-      renderAccountChoices(element, diagnosis);
-      return;
-    }
     const tiktok = isTikTokInAppBrowser();
     element.innerHTML = `
       <section class="line-ai-mobby-cta" aria-label="LINE AI Mobby">
@@ -106,14 +158,6 @@
     const fallbackLink = fallbackUrl
       ? `<a class="line-ai-mobby-cta__fallback-link" href="${fallbackUrl}">開かない場合はこちら</a>`
       : "";
-    const choices = element.querySelector(".mobby-accounts");
-    if (choices) {
-      const trigger = choices.querySelector("[data-line-ai-mobby-issue]");
-      trigger.classList.add("line-ai-mobby-cta__result");
-      trigger.querySelector("[data-add-label]").textContent = "LINEを開く";
-      if (fallbackLink) trigger.insertAdjacentHTML("afterend", fallbackLink);
-      return;
-    }
     element.innerHTML = `
       <section class="line-ai-mobby-cta" aria-label="LINE AI Mobby">
         <h3 class="line-ai-mobby-cta__headline">モビーと話そう！</h3>
@@ -165,13 +209,11 @@
     if (isLoading) {
       trigger.setAttribute("aria-busy", "true");
       trigger.setAttribute("aria-disabled", "true");
-      (trigger.querySelector("[data-add-label]") || trigger).textContent = "準備中...";
+      trigger.textContent = "準備中...";
     } else {
       trigger.removeAttribute("aria-busy");
       trigger.removeAttribute("aria-disabled");
-      const label = trigger.querySelector("[data-add-label]");
-      if (label) label.textContent = "友だち追加";
-      else trigger.textContent = "LINEでモビーを追加する";
+      trigger.textContent = "LINEでモビーを追加する";
     }
   }
 
@@ -183,11 +225,6 @@
     trigger.dataset.lineAiMobbyReady = "true";
     trigger.removeAttribute("aria-busy");
     trigger.removeAttribute("aria-disabled");
-    const label = trigger.querySelector("[data-add-label]");
-    if (label) {
-      label.textContent = "友だち追加";
-      return;
-    }
     trigger.textContent = data.usedDiagnosis === false ? "LINEでモビーを追加する" : "LINEで診断結果を連携する";
   }
 
@@ -330,12 +367,6 @@
   }
 
   function renderTikTokExternalBrowserGuide(element) {
-    const choices = element.querySelector(".mobby-accounts");
-    if (choices) {
-      choices.querySelector("[data-add-label]").textContent = "ブラウザで開く";
-      choices.querySelector("small").textContent = "右上の「…」からSafariかChromeで開いて、もう一度タップしてね。";
-      return;
-    }
     element.innerHTML = `
       <section class="line-ai-mobby-cta" aria-label="LINE AI Mobby">
         <h3 class="line-ai-mobby-cta__headline line-ai-mobby-cta__browser-guide-title">右上の「…」からブラウザで開いてね</h3>
@@ -372,7 +403,7 @@
       }
 
       applyPreparedOpenTarget(element, data);
-      if (shouldWaitForTapToOpen() && !(element.hasAttribute("data-line-choices") && !data.usedDiagnosis)) {
+      if (shouldWaitForTapToOpen()) {
         renderTapToOpenResult(element, data);
         if (data.sourceError) {
           console.warn("[LINE AI Mobby CTA] Falling back to LINE add URL.", data.sourceError);
@@ -398,6 +429,11 @@
     if (!element) return;
 
     renderedNodes.add(element);
+    const diagnosis = parseDiagnosis(element);
+    if (["16school", "16love", "16renai", "16night"].includes(diagnosis?.source)) {
+      renderAccountChoices(element, diagnosis);
+      return;
+    }
     renderInitial(element);
     primeOpenTarget(element);
     element.addEventListener("click", (event) => {
@@ -412,7 +448,7 @@
         if (issueButton.dataset.lineAiMobbyReady === "true" && issueButton.getAttribute("href") !== "#") {
           if (shouldRenderPreparedResult(issueButton)) {
             const cached = openTargetCache.get(element);
-            if (cached?.data && !(element.hasAttribute("data-line-choices") && !cached.data.usedDiagnosis)) {
+            if (cached?.data) {
               event.preventDefault();
               renderTapToOpenResult(element, cached.data);
               return;

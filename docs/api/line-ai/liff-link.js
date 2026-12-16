@@ -1,11 +1,10 @@
 import { createHash } from "crypto";
 import {
-  hasBlobConfig,
+  hasPrivateStore,
   loadLinkSession,
   loadUser,
   mergePersonalDiagnosisResult,
-  saveLinkSession,
-  saveUser,
+  commitLink,
   sanitizeDiagnosisPayload
 } from "./_storage.js";
 
@@ -52,7 +51,7 @@ function getMissingRuntimeConfig() {
   if (!process.env.LINE_LOGIN_CHANNEL_SECRET) missing.push("LINE_LOGIN_CHANNEL_SECRET");
   if (!process.env.LINE_ADD_URL) missing.push("LINE_ADD_URL");
   if (!process.env.MOBBY_LINE_AI_SECRET) missing.push("MOBBY_LINE_AI_SECRET");
-  if (isProduction() && !hasBlobConfig()) missing.push("BLOB_READ_WRITE_TOKEN");
+  if (isProduction() && !hasPrivateStore()) missing.push("Private Redis storage");
   return missing;
 }
 
@@ -174,12 +173,9 @@ export default async function handler(req, res) {
   const userKey = userKeyFromLineId(verified.sub);
   const existingUser = await loadUser(userKey);
   const nextUser = mergePersonalDiagnosisResult(existingUser, diagnosis, { userKey, linkedAt });
-  await saveUser(userKey, nextUser);
-  await saveLinkSession(sessionId, {
-    ...session,
-    diagnosis,
-    consumedAt: linkedAt
-  });
+  if (!await commitLink(sessionId, session, userKey, nextUser, linkedAt)) {
+    return res.status(409).json({ ok: false, error: "Link session no longer available" });
+  }
 
   return res.status(200).json({
     ok: true,

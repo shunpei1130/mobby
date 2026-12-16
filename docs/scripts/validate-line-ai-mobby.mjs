@@ -179,17 +179,17 @@ async function callLinkSessionFlow() {
   assert(optionsRes.statusCode === 200, "link session should support OPTIONS");
 
   const originalVercelEnv = process.env.VERCEL_ENV;
-  const originalBlobToken = process.env.BLOB_READ_WRITE_TOKEN;
+  const originalRedisToken = process.env.MATSURU_REDIS_REST_TOKEN;
   try {
     process.env.VERCEL_ENV = "production";
-    delete process.env.BLOB_READ_WRITE_TOKEN;
+    delete process.env.MATSURU_REDIS_REST_TOKEN;
     const missingBlobRes = createRes();
     await linkSessions({ method: "POST", headers: {}, body: VALID_DIAGNOSIS }, missingBlobRes);
-    assert(missingBlobRes.statusCode === 503, "production link session should require Blob config");
+    assert(missingBlobRes.statusCode === 503, "production link session should require private storage");
   } finally {
     process.env.VERCEL_ENV = originalVercelEnv;
-    if (originalBlobToken) process.env.BLOB_READ_WRITE_TOKEN = originalBlobToken;
-    else delete process.env.BLOB_READ_WRITE_TOKEN;
+    if (originalRedisToken) process.env.MATSURU_REDIS_REST_TOKEN = originalRedisToken;
+    else delete process.env.MATSURU_REDIS_REST_TOKEN;
   }
 }
 

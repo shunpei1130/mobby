@@ -1,18 +1,49 @@
 import { createHash, randomBytes } from "node:crypto";
 import { redis } from "./_matsuru-redis.js";
+import { linkResult } from "./_matsuru-memory.js";
+import { sanitizeDiagnosisPayload } from "./line-ai/_storage.js";
 
 const hash = value => createHash("sha256").update(value).digest("hex");
 const random = () => randomBytes(16).toString("hex");
 const valid = value => typeof value === "string" && /^[a-f0-9]{32}$/.test(value);
 const channel = "2013158623";
 
-async function friendship(accessToken) {
+const labels = new Map([
+  ["16school","学校モビー診断"], ["16love","メンヘラモビー診断"],
+  ["16renai","恋愛モビー診断"], ["16night","夜職モビー診断"]
+]);
+
+// Use LINE's verified subject only. Never accept a client-supplied user ID.
+async function resultOwner({idToken, accessToken}) {
+  if (typeof idToken === "string" && idToken && idToken.length <= 8192) {
+    const result = await fetch("https://api.line.me/oauth2/v2.1/verify", {
+      method:"POST", body:new URLSearchParams({id_token:idToken, client_id:channel}),
+      signal:AbortSignal.timeout(6000), redirect:"error"
+    });
+    if (!result.ok) return null;
+    const claims = await result.json();
+    return claims.aud === channel && claims.exp > Date.now()/1000 ? claims.sub : null;
+  }
+  if (await verifyAccess(accessToken) !== 200) return null;
+  const response = await fetch("https://api.line.me/v2/profile", {
+    headers:{Authorization:"Bearer " + accessToken}, signal:AbortSignal.timeout(6000), redirect:"error"
+  });
+  return response.ok ? (await response.json()).userId : null;
+}
+
+async function verifyAccess(accessToken) {
   if (!accessToken || typeof accessToken !== "string" || accessToken.length > 4096) return 401;
   const verify = await fetch("https://api.line.me/oauth2/v2.1/verify?access_token=" +
     encodeURIComponent(accessToken), { signal: AbortSignal.timeout(6000), redirect: "error" });
   if (!verify.ok) return [400,401].includes(verify.status) ? 401 : 503;
   const info = await verify.json();
   if (info.client_id !== channel || !(info.expires_in > 0)) return 401;
+  return 200;
+}
+
+async function friendship(accessToken) {
+  const code = await verifyAccess(accessToken);
+  if (code !== 200) return code;
   const status = await fetch("https://api.line.me/friendship/v1/status", {
     headers: { Authorization: "Bearer " + accessToken },
     signal: AbortSignal.timeout(6000), redirect: "error"
@@ -61,7 +92,7 @@ export default async function handler(req, res) {
       (preview && liffId === "2013158623-aJnEEXHN") ||
       (!preview && liffId === "2013158623-oPcQAlB4")) return reply(503);
   if (action === "config") return reply(200, { liffId });
-  if (!["start","confirm","redeem"].includes(action)) return reply(400);
+  if (!["start","confirm","redeem","start-result","link-result"].includes(action)) return reply(400);
   const ns = "stan:" + hash(h.host) + ":";
   const key = id => ns + hash(id);
   const cookie = id => "__Host-stan-" + id;
@@ -69,6 +100,26 @@ export default async function handler(req, res) {
     const ip = h["x-vercel-forwarded-for"] || req.socket?.remoteAddress || "local";
     const count = await redis("EVAL", limit, 1, ns + action + ":" + hash(ip));
     if (count > (action === "redeem" ? 300 : 60)) return reply(429);
+    if (action === "start-result" || action === "link-result") {
+      if (!process.env.MATSURU_LINE_CHANNEL_SECRET || liffId === "2013158623-aJnEEXHN") return reply(503);
+      // Distinct keys keep result tickets out of the stan quiz's friend-verification flow.
+      const ticket = id => ns + "result:" + hash(id);
+      if (action === "start-result") {
+        const data = sanitizeDiagnosisPayload(req.body.diagnosis);
+        if (!data || !labels.has(data.source) || !data.resultId) return reply(400);
+        const {source,resultId,resultName,resultSummary,traits,detailSections} = data;
+        const payload = {source,sourceLabel:labels.get(source),resultId,resultName,resultSummary,traits,
+          detailSections:detailSections.slice(0,4).map(({title,body}) => ({title,body:body.slice(0,200)}))};
+        const id = random();
+        if (await redis("SET", ticket(id), JSON.stringify(payload), "EX", 1800, "NX") !== "OK") return reply(503);
+        return reply(200, {liffUrl:"https://liff.line.me/" + liffId + "?r=" + id});
+      }
+      if (!valid(s)) return reply(400);
+      if (!await redis("EXISTS",ticket(s))) return reply(410);
+      const owner = await resultOwner(req.body);
+      if (typeof owner !== "string" || !/^U[a-f0-9]{32}$/i.test(owner)) return reply(401);
+      return reply(await linkResult(ticket(s), owner));
+    }
     if (action === "start") {
       const id = random(), secret = random();
       if (await redis("SET", key(id), "p:" + hash(secret), "EX", 900, "NX") !== "OK") return reply(503);

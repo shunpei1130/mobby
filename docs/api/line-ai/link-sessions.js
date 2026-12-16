@@ -1,6 +1,6 @@
 import { randomBytes } from "crypto";
 import {
-  hasBlobConfig,
+  hasPrivateStore,
   sanitizeDiagnosisPayload,
   saveLinkSession
 } from "./_storage.js";
@@ -46,7 +46,7 @@ function ensureRuntimeConfig() {
   if (!process.env.LINE_LOGIN_CHANNEL_SECRET) missing.push("LINE_LOGIN_CHANNEL_SECRET");
   if (!process.env.LINE_ADD_URL) missing.push("LINE_ADD_URL");
   if (!process.env.MOBBY_LINE_AI_SECRET) missing.push("MOBBY_LINE_AI_SECRET");
-  if (isProduction() && !hasBlobConfig()) missing.push("BLOB_READ_WRITE_TOKEN");
+  if (isProduction() && !hasPrivateStore()) missing.push("Private Redis storage");
   return missing;
 }
 

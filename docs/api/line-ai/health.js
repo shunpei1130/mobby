@@ -1,3 +1,5 @@
+import { hasPrivateStore } from "./_storage.js";
+
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ ok: false, error: "Method Not Allowed" });
@@ -13,7 +15,7 @@ export default async function handler(req, res) {
     process.env.LINE_ADD_URL &&
     process.env.MOBBY_LINE_AI_SECRET
   );
-  const storageReady = process.env.VERCEL_ENV === "production" ? Boolean(process.env.BLOB_READ_WRITE_TOKEN) : true;
+  const storageReady = process.env.VERCEL_ENV === "production" ? hasPrivateStore() : true;
   const liffLinkingReady = personalResultLinkingEnabled && liffRuntimeConfigured && storageReady;
 
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");

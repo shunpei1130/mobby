@@ -1,65 +1,70 @@
-import { list, put } from "@vercel/blob";
+import { list } from "@vercel/blob";
+import { redis } from "../_matsuru-redis.js";
 import { truncateText } from "./_text.js";
 
 const PREFIX = "line-ai";
 const USER_PREFIX = `${PREFIX}/users/`;
 const CONVERSATION_PREFIX = `${PREFIX}/conversations/`;
 const LINK_SESSION_PREFIX = `${PREFIX}/link-sessions/`;
-const ALLOWED_DIAGNOSIS_SOURCES = new Set(["16school", "16stan", "16love", "16renai", "meeco"]);
+const ALLOWED_DIAGNOSIS_SOURCES = new Set(["16school", "16night", "16stan", "16love", "16renai", "meeco"]);
 const MAX_DIAGNOSIS_HISTORY = 5;
 
 const memoryStore = globalThis.__mobbyLineAiMemoryStore || new Map();
 globalThis.__mobbyLineAiMemoryStore = memoryStore;
 
-export function hasBlobConfig() {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+export function hasPrivateStore() {
+  return Boolean(process.env.MATSURU_REDIS_REST_URL?.startsWith("https://") && process.env.MATSURU_REDIS_REST_TOKEN);
 }
 
-function clone(data) {
-  return data == null ? null : JSON.parse(JSON.stringify(data));
-}
-
-async function findBlob(pathname) {
-  const page = await list({ prefix: pathname, limit: 10 });
-  if (!Array.isArray(page.blobs)) return null;
-  return page.blobs.find((blob) => blob.pathname === pathname) || null;
-}
+const local = () => !process.env.VERCEL_ENV || process.env.VERCEL_ENV === "development";
+const recordKey = path => "mobby:private:v1:" + path;
 
 export async function readJson(pathname) {
-  if (!hasBlobConfig()) {
-    return clone(memoryStore.get(pathname));
-  }
+  if (local()) return structuredClone(memoryStore.get(pathname) ?? null);
+  const raw = await redis("GET", recordKey(pathname));
+  if (raw) return JSON.parse(raw);
 
-  try {
-    const blob = await findBlob(pathname);
-    if (!blob?.url) return null;
-    const response = await fetch(blob.url, { cache: "no-store" });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch (error) {
-    console.error("[LINE AI STORAGE] read failed:", { pathname, message: error?.message });
-    return clone(memoryStore.get(pathname));
-  }
+  // Legacy records are read-only. Never fetch or revive old link tickets.
+  if (pathname.startsWith(LINK_SESSION_PREFIX) || !process.env.BLOB_READ_WRITE_TOKEN) return null;
+  const page = await list({ prefix: pathname, limit: 10 });
+  const blob = page.blobs.find(item => item.pathname === pathname);
+  if (!blob) return null;
+  const response = await fetch(blob.url, { cache: "no-store" });
+  if (!response.ok) throw Error("Legacy LINE record unavailable");
+  return response.json();
 }
 
 export async function writeJson(pathname, data) {
-  const payload = {
-    ...data,
-    updatedAt: new Date().toISOString()
-  };
-
-  memoryStore.set(pathname, clone(payload));
-
-  if (!hasBlobConfig()) {
-    return { ok: true, storage: "memory" };
+  const payload = {...data, updatedAt:new Date().toISOString()};
+  if (local()) {
+    memoryStore.set(pathname, structuredClone(payload));
+    return { ok:true, storage:"memory" };
   }
+  const expiry = pathname.startsWith(LINK_SESSION_PREFIX) ? ["EX",1800] : [];
+  if (await redis("SET",recordKey(pathname),JSON.stringify(payload),...expiry) !== "OK") {
+    throw Error("Private LINE storage unavailable");
+  }
+  return { ok:true, storage:"redis" };
+}
 
-  await put(pathname, JSON.stringify(payload), {
-    access: "public",
-    addRandomSuffix: false,
-    contentType: "application/json; charset=utf-8"
-  });
-  return { ok: true, storage: "blob" };
+// Consume the ticket and persist the result together even if LINE retries.
+const consume = `
+if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('SET',KEYS[2],ARGV[2])
+redis.call('SET',KEYS[1],ARGV[3],'EX',300)
+return 1`;
+
+export async function commitLink(sessionId, session, userKey, user, linkedAt) {
+  const path = linkSessionPath(sessionId);
+  const used = {consumedAt:linkedAt};
+  if (local()) {
+    if (memoryStore.get(path)?.consumedAt) return false;
+    memoryStore.set(path,used);
+    await saveUser(userKey,user);
+    return true;
+  }
+  return (await redis("EVAL",consume,2,recordKey(path),recordKey(userPath(userKey)),
+    JSON.stringify(session), JSON.stringify({...user,updatedAt:linkedAt}), JSON.stringify(used))) === 1;
 }
 
 export function userPath(userKey) {

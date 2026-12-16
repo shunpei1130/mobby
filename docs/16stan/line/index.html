@@ -71,6 +71,57 @@ async function check(s) {
         } else failed();
     } catch { failed(); }
 }
+async function connectResult(s) {
+    show("連携しています", "LINEアカウントを確認しています。");
+    try {
+        const idToken = liff.getIDToken?.();
+        const auth = idToken ? { idToken } : { accessToken: liff.getAccessToken() };
+        const response = await call({ action: "link-result", s, ...auth });
+        if (response.status === 409) {
+            show("記憶がオフになっています", "結果は保存していません。連携するにはマツルモビーに「記憶オン」と送ってから、もう一度お試しください。");
+            button("マツルモビーを開く", "https://lin.ee/ODOKdtO");
+            button("もう一度連携する", () => connectResult(s));
+            return;
+        }
+        if (response.status === 410 || response.status === 401) {
+            show("連携できませんでした", "元の診断結果画面に戻り、マツルモビーをもう一度選んでください。");
+            return;
+        }
+        if (!response.ok) throw new Error("link failed");
+        const chat = () => {
+            show("診断結果を連携しました", "トークで「私の診断結果は？」と聞いてみてね。推しの話も大歓迎だよ♡");
+            button("マツルモビーと話す", "https://line.me/R/oaMessage/%40373otocc/");
+        };
+        let friends;
+        try { friends = await liff.getFriendship(); } catch {}
+        if (friends?.friendFlag) return chat();
+        show("診断結果を連携しました", "マツルモビーを友だち追加して、トークで「私の診断結果は？」と聞いてね。");
+        if (typeof liff.requestFriendship === "function") {
+            button("友だち追加・ブロック解除", async () => {
+                try {
+                    await liff.requestFriendship();
+                    if ((await liff.getFriendship()).friendFlag) return chat();
+                } catch {}
+                location.href = "https://lin.ee/ODOKdtO";
+            });
+            button("直接LINEで開く", "https://lin.ee/ODOKdtO");
+        } else button("友だち追加して話す", "https://lin.ee/ODOKdtO");
+    } catch {
+        show("連携を確認できませんでした", "通信状況を確認して、もう一度お試しください。");
+        button("もう一度連携する", () => connectResult(s));
+    }
+}
+function offerResult(s, liffId) {
+    document.querySelector("small").textContent = "マツルモビー ｜ 診断結果の連携";
+    if (!liff.isInClient() || !liff.isLoggedIn()) {
+        show("LINEアプリで開いてね", "LINEで本人確認をしてから、診断結果を連携します。");
+        button("LINEで開き直す", "https://liff.line.me/" + liffId + "?r=" + s);
+        return;
+    }
+    show("マツルモビーと話そう！", "このLINEアカウントに診断タイプや特徴を保存して、推し活の相談やおしゃべりに活かすよ。\n「診断結果を忘れて」と送ると削除できます。");
+    button("診断結果を連携する", () => connectResult(s));
+    button("やめる", () => liff.closeWindow());
+}
 async function start() {
     const r = await call({ action: "config" });
     if (!r.ok) return failed();
@@ -78,6 +129,8 @@ async function start() {
     if (mode === "line") return show("診断画面に戻ってください", "元の画面を再読み込みし、LINEで結果をご確認ください。");
     await liff.init({ liffId });
     const params = new URLSearchParams(location.search);
+    const result = params.get("r");
+    if (/^[a-f0-9]{32}$/.test(result)) return offerResult(result, liffId);
     const s = params.get("s");
     if (!/^[a-f0-9]{32}$/.test(s)) {
         if (params.has("liff.state")) { setTimeout(failed, 15000); return; }
