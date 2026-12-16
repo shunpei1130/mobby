@@ -12,11 +12,13 @@
 }
 .mobby-accounts-title { font-size: 17px; font-weight: 800; line-height: 1.5; }
 .mobby-accounts .mobby-account {
-  display: flex;
+  display: grid;
+  grid-template-columns: clamp(56px, 17vw, 78px) minmax(0,1fr) auto;
+  grid-template-areas: "icon title add" "icon copy copy";
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 11px;
+  gap: 4px 10px;
+  padding: 10px;
+  container-type: inline-size;
   margin-top: 9px;
   border: 1px solid #b9e7d2;
   border-radius: 14px;
@@ -38,12 +40,34 @@
   background: linear-gradient(110deg,#efe9ff,#e7f3ff);
   border-color: #d4c6fa;
 }
-.mobby-account-awake strong::before { content: "✦"; margin-right: 5px; color: #7641df; }
+.mobby-account .mobby-portrait {
+  grid-area: icon;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 0 0 2px white, 0 3px 9px #33245824;
+}
+.mobby-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.16);
+}
+.mobby-account strong { grid-area: title; }
+.mobby-account small { grid-area: copy; text-wrap: pretty; }
+.mobby-account b { grid-area: add; }
+@container (max-width: 255px) {
+  .mobby-accounts .mobby-account strong { font-size: 13px; }
+  .mobby-accounts .mobby-account b { font-size: 10px; padding: 6px; }
+}
 .mobby-account strong { display: block; font-size: 16px; font-weight: 800; }
 .mobby-account small { display: block; font-size: 12px; font-weight: 600; margin-top: 2px; }
 .mobby-account b {
   flex: none;
-  padding: 9px 10px;
+  padding: 6px 9px;
   border-radius: 24px;
   background: #008845;
   color: white;

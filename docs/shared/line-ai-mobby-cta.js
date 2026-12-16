@@ -95,23 +95,23 @@
     element.innerHTML = `
       <section class="mobby-accounts" aria-label="公式LINEの友だち追加">
         <div class="mobby-accounts-title">LINEで誰と話す？</div>
-        <div class="mobby-account-note">${stan ? "Mobbyに" : "Mobby・マツルモビーに"}結果を連携できます。<br>すでに友だちの人もここから連携してね。</div>
+        <div class="mobby-account-note">結果連携は${stan ? "Mobbyのみ" : "Mobbyとマツルモビー"}に対応。<br>すでに友だちの人もここから連携してね。</div>
         <a class="mobby-account" href="#" data-account="mobby">
-          <span><strong>Mobby</strong>
-            <small>診断結果をもとに、あなたのことをもっと話そう！</small>
-          </span>
+          <span class="mobby-portrait"><img src="/img/Mobby.webp" width="80" height="80" alt="" decoding="async"></span>
+          <strong>Mobby</strong>
+          <small>診断結果をもとに、あなたのことをもっと話そう！</small>
           <b>友だち追加</b>
         </a>
         <a class="mobby-account mobby-account-fan" href="${stan ? "https://lin.ee/ODOKdtO" : "#"}" data-account="matsuru" referrerpolicy="no-referrer">
-          <span><strong>マツルモビー</strong>
-            <small>推し活が大好き！<br>推しの話、聞かせてね♡</small>
-          </span>
+          <span class="mobby-portrait"><img src="/16stan/img/matsuru-mobby.jpg" width="80" height="80" alt="" decoding="async"></span>
+          <strong>マツルモビー</strong>
+          <small>推し活が大好き！推しの話、聞かせてね♡</small>
           <b>友だち追加</b>
         </a>
         <a class="mobby-account mobby-account-awake" href="https://lin.ee/SpBpKCB" data-account="awake" referrerpolicy="no-referrer">
-          <span><strong>覚醒モビー</strong>
-            <small>モビーが覚醒モードに！<br>あんなことやこんなことまで話してくれるよ。</small>
-          </span>
+          <span class="mobby-portrait"><img src="/img/覚醒モビー.webp" width="80" height="80" alt="" decoding="async"></span>
+          <strong>覚醒モビー</strong>
+          <small>モビーが覚醒モードに！<wbr>あんなことやこんなことまで話してくれるよ。</small>
           <b>友だち追加</b>
         </a>
         <div role="status" data-line-ai-mobby-status></div>
