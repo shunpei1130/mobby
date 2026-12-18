@@ -67,6 +67,6 @@ export async function voiceMessage(text, mood, timeout) {
     ()=>geminiSpeech(text,mood,deadline-Date.now()));
   const {mp3,duration} = encodeVoice(pcm,["win","love","cake","swoon"].includes(mood));
   const id = randomBytes(24).toString("hex");
-  if (await redis("SET","matsuru:voice:"+id,mp3.toString("base64"),"EX",3600)!=="OK") throw Error();
+  if (await redis("SET","matsuru:voice:"+id,mp3.toString("base64"),"EX",24*60*60)!=="OK") throw Error();
   return {type:"audio",duration,originalContentUrl:"https://www.mobby.online/api/matsuru-voice?id="+id};
 }

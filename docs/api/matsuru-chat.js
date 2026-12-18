@@ -5,7 +5,7 @@ import { generateOpenAITurn, modelLabel } from "./_matsuru-openai.js";
 import { normalizeLineMessageText, truncateText } from "./line-ai/_text.js";
 import { detectSafetyRisk, buildSafetyReply } from "./line-ai/_safety.js";
 import { todayKey, dailyTotalLimit, dailyUserLimit } from "./line-ai/_rate-limit.js";
-import { download, transcribe, mediaGuide, enrich, imageMessage } from "./_matsuru-media.js";
+import { download, transcribe, mediaGuide, playbackReply, enrich, imageMessage } from "./_matsuru-media.js";
 import { withBackup, geminiTurn, geminiTranscript, geminiSpeech } from "./_matsuru-gemini.js";
 import { encodeVoice, voiceMessage } from "./_matsuru-voice.js";
 import { enqueue, quietEnd } from "./_matsuru-pacing.js";
@@ -271,6 +271,8 @@ async function respond(key,replyToken,message,started,pending,batch){
   if (!photo && !audio && !await quota()) return reply(limited);
   const text = Array.from(input).length>500 && batch?.ids.length>1 ?
     truncateText(input,230)+"…"+Array.from(input).slice(-269).join("") : truncateText(input,500);
+  const replay = !photo && !audio && playbackReply(text,snapshot.history);
+  if (replay) return reply(replay);
   let turn;
   try {
     turn = await generateTurn(text,snapshot,today,image,audio,started);
