@@ -201,6 +201,15 @@ async function handleEvent(event, workers) {
   const eventKey = ns + "event:" + digest(webhookEventId || message?.id || replyToken);
   if (await redis("SET", eventKey, "1", "NX", "EX", 86400) !== "OK") return;
   if (type === "follow") return line("message/reply",{replyToken,messages:messages(greeting)});
+  const markAsReadToken = typeof message?.markAsReadToken === "string" ? message.markAsReadToken.trim() : "";
+  if (markAsReadToken) {
+    // Use this account's token. Read receipts must never block queued replies.
+    const receipt = line("chat/markAsRead",{markAsReadToken})
+      .then(()=>console.info("[matsuru] read receipt accepted"))
+      .catch(error=>console.warn("[matsuru] read receipt failed",Number(error.status)||0));
+    if (workers) workers.push(receipt);
+    else await receipt;
+  }
   const started=Date.now();
   if (workers) {
     if (message?.type==="sticker") return;
