@@ -3,7 +3,16 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "serve": "node serve.mjs",
+        "serve": "node scripts/town-serve.mjs",
+        "town:demo": "node scripts/town-serve.mjs --demo",
+        "town:stage-demo": "node scripts/town-stage.mjs",
+        "town:check-demo": "node scripts/town-diagnoses.mjs --demo",
+        "town:build": "node scripts/town-vendor.mjs",
+        "town:test": "node --test scripts/town.test.mjs",
+        "town:browser": "node scripts/town-browser.mjs && node scripts/town-storage.mjs && node scripts/town-diagnoses.mjs && node scripts/town-play.mjs && node scripts/town-entries.mjs && node scripts/town-sizes.mjs && node scripts/town-scenes.mjs && node scripts/town-paths.mjs && node scripts/town-guidance.mjs",
+        "town:art": "node scripts/town-art.mjs && node scripts/town-cover.mjs",
+        "town:perf": "node scripts/town-perf.mjs",
+        "town:preview": "node scripts/town-view.mjs",
         "validate:line-ai": "node scripts/validate-line-ai-mobby.mjs",
         "validate:gacha-line-delivery": "node scripts/validate-gacha-line-delivery.mjs"
     },
@@ -18,6 +27,8 @@
     },
     "devDependencies": {
         "esbuild": "^0.27.4",
-        "sharp": "^0.34.5"
+        "playwright": "1.65.1",
+        "sharp": "^0.34.5",
+        "three": "0.180.0"
     }
 }

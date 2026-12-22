@@ -2,6 +2,7 @@
 <html lang="ja">
 
 <head>
+  <script src="/town/passport.js" defer></script>
     <link rel="stylesheet" href="../shared/diagnosis-followup.css?v=20261020-1">
     <script src="../shared/diagnosis-followup.js?v=20261020-1" defer></script>
     <meta charset="utf-8" />
@@ -1158,7 +1159,7 @@
         function getShuffledQuestions() { return getQuestionOrder().map(i => QUESTIONS[i]); }
         function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) Object.assign(state, JSON.parse(r)); } catch (e) { } }
         function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-        function resetState() { state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "" }; state.sentToSheet = false; localStorage.removeItem(STORAGE_KEY); render(); }
+        function resetState() { delete state.townRun; state.step = "intro"; state.page = 0; state.answers = {}; state.questionOrder = null; state.profile = { name: "", email: "" }; state.sentToSheet = false; localStorage.removeItem(STORAGE_KEY); render(); }
         function isRegistered() { return !!(state.profile && state.profile.name && state.profile.email); }
         function isQuizCompleted() { return Object.keys(state.answers || {}).length >= QUESTIONS.length; }
         function getSnsImagePathByCode(code) { return code ? `img/sns/${encodeURIComponent(code)}.webp` : ""; }
@@ -1377,12 +1378,12 @@
             const sq = getShuffledQuestions(), start = state.page * PAGE_SIZE, cqs = sq.slice(start, start + PAGE_SIZE), tp = Math.ceil(sq.length / PAGE_SIZE), prog = Math.round((Object.keys(state.answers).length / sq.length) * 100);
             const qh = cqs.map((q, i) => { const v = state.answers[q.id]; return `<div class="qCard fade-in" style="animation-delay:${i * 0.05}s"><div class="kicker" style="color:var(--text-sub);margin-bottom:4px;">Q${start + i + 1}</div><p class="qText">${q.text}</p><div class="likert7"><div class="likert-labels"><span class="left">そう思う</span><span class="right">そう思わない</span></div><div class="likert-buttons">${[1, 2, 3, 4, 5, 6, 7].map(n => { const s = n <= 3 ? "left" : (n === 4 ? "mid" : "right"); const sel = v === n ? "selected" : ""; return `<button type="button" class="likert-btn ${s} ${sel}" data-i="${n}" data-qid="${q.id}" data-val="${n}"></button>`; }).join("")}</div></div></div>`; }).join("");
             app.innerHTML = `<div class="panel"><div class="progress-wrap"><div class="progress-meta"><span>進行状況</span><span>${prog}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${prog}%"></div></div></div><div style="margin-top:30px;">${qh}</div><div style="display:flex;justify-content:space-between;margin-top:30px;"><button id="btnPrev" ${state.page === 0 ? "disabled" : ""}>戻る</button><button class="primary" id="btnNext">${state.page === tp - 1 ? "結果を見る" : "次へ"}</button></div></div>`;
-            cqs.forEach(q => { document.querySelectorAll(`button.likert-btn[data-qid="${q.id}"]`).forEach(btn => { btn.onclick = () => { state.answers[q.id] = parseInt(btn.dataset.val); document.querySelectorAll(`button.likert-btn[data-qid="${q.id}"]`).forEach(b => b.classList.remove("selected")); btn.classList.add("selected"); saveState(); const p = Math.round((Object.keys(state.answers).length / sq.length) * 100); document.querySelector(".progress-fill").style.width = p + "%"; document.querySelector(".progress-meta span:last-child").innerText = p + "%"; }; }); });
+            cqs.forEach(q => { document.querySelectorAll(`button.likert-btn[data-qid="${q.id}"]`).forEach(btn => { btn.onclick = () => { window.MobbyTownPass?.answer(state); state.answers[q.id] = parseInt(btn.dataset.val); document.querySelectorAll(`button.likert-btn[data-qid="${q.id}"]`).forEach(b => b.classList.remove("selected")); btn.classList.add("selected"); saveState(); const p = Math.round((Object.keys(state.answers).length / sq.length) * 100); document.querySelector(".progress-fill").style.width = p + "%"; document.querySelector(".progress-meta span:last-child").innerText = p + "%"; }; }); });
             document.getElementById("btnPrev").onclick = () => { state.page--; saveState(); render(); };
-            document.getElementById("btnNext").onclick = () => { const m = cqs.find(q => !state.answers[q.id]); if (m) { alert("まだ回答していない項目があります"); return; } if (state.page < tp - 1) { state.page++; saveState(); render(); } else { if (isRegistered()) { state.step = "result"; } else { state.step = "gate"; } render(); } };
+            document.getElementById("btnNext").onclick = () => { const m = cqs.find(q => !state.answers[q.id]); if (m) { alert("まだ回答していない項目があります"); return; } if (state.page < tp - 1) { state.page++; saveState(); render(); } else { if (isRegistered()) { window.MobbyTownPass?.complete(state, "night", computeResult().code, QUESTIONS); state.step = "result"; } else { state.step = "gate"; } render(); } };
         }
         function renderGate() {
-            if (isRegistered()) { state.step = "result"; saveState(); render(); return; }
+            if (isRegistered()) { window.MobbyTownPass?.complete(state, "night", computeResult().code, QUESTIONS); state.step = "result"; saveState(); render(); return; }
             const res = computeResult();
             app.innerHTML = `<div class="panel fade-in">
               <p class="kicker">あと少しで結果が見れます！</p>
@@ -1442,6 +1443,7 @@ gateSubmitButton.onclick = () => {
                 if (!consent) { errEl.textContent = "同意にチェックしてください"; errEl.style.display = "block"; return; }
                 setGatePending(true);
 state.profile = { name, email };
+window.MobbyTownPass?.complete(state, "night", computeResult().code, QUESTIONS);
 state.step = "result";
 saveState();
 requestAnimationFrame(() => render());

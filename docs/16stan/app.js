@@ -150,6 +150,7 @@
     }
 
     function resetAllState() {
+        delete state.townRun;
         generation++;
         if (externalResetState && externalResetState !== resetAllState) {
             try { externalResetState(); } catch (_) { }
@@ -353,6 +354,8 @@
         await loadLiff();
         const answers = new URLSearchParams(location.search).get("a") || "";
         if (answers.length !== QUESTIONS.length || !/^[1-7]+$/.test(answers)) return;
+        // Only retain the run made by this browser if these are its own answers.
+        if (QUESTIONS.some((q, i) => state.answers[q.id] !== Number(answers[i]))) delete state.townRun;
         state.answers = {};
         state.lineVerified = false;
         // 既に入力済みのプロフィール・同意は可能な限り保持（無条件破棄を防止）
@@ -375,6 +378,8 @@
         const { code, pcts } = computeResultEnhanced();
         const ch = CH[code];
         const { name, age } = state.profile;
+        if (preview) delete state.townRun;
+        else if (hasAllAnswers()) window.MobbyTownPass?.complete(state, "stan", code, QUESTIONS);
         state.step = "result";
         state.prevStep = "result";
         state.awaitingLine = false;
@@ -1233,6 +1238,7 @@
             btn.addEventListener("click", () => {
                 const qid = btn.dataset.q;
                 const val = Number(btn.dataset.v);
+                window.MobbyTownPass?.answer(state);
                 state.answers[qid] = val;
                 persistState();
 
