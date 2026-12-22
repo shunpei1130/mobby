@@ -1810,6 +1810,7 @@
 
                 ${renderCompatibilityCards(ch, code)}
 
+                <town-signup></town-signup>
                 <!-- Zone 3: 共感ピーク後のセカンドシェア＆回遊 -->
                 <section class="panel" style="text-align:center;margin-top:24px;" aria-label="結果シェアと回遊">
                     <h2 style="margin:0 0 8px;font-size:18px;">当たってた？友達とタイプを比べよう！</h2>

@@ -1,4 +1,4 @@
-import"./modulepreload-polyfill-B5Qt9EMX.js";/* empty css                 */import{r as w,a as T,b as x,w as u,c as y,d as A,e as _,f as C,quizStatus}from"./loveMobbyDiagnosis-DTWGxZc_.js?v=10";const H=document.getElementById("loveRoot");
+import"./modulepreload-polyfill-B5Qt9EMX.js";/* empty css                 */import{r as w,a as T,b as x,w as u,c as y,d as A,e as _,f as C,quizStatus}from"./loveMobbyDiagnosis-DTWGxZc_.js?v=11";const H=document.getElementById("loveRoot");
 document.addEventListener('DOMContentLoaded', () => window.MobbyQuiz?.connect(H, 'romance', quizStatus));
 
 // Keep the current question and its focus in place. Navigation still renders a new page.

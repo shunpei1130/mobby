@@ -10,6 +10,13 @@ async function test(entry) {
   const name = preview ? 'stan' : entry === 'female' ? 'school' : entry
   const { c, page, open, state, settled, snap } = (active = await env.tab())
   page.on('dialog', d => d.accept())
+  const requests = []
+  const link = 'https://line.me/R/oaMessage/%40test/?' + encodeURIComponent('モビーの街 事前登録')
+  await page.route(env.base + '/api/town-registration', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { url: link } })
+    requests.push(route.request().postDataJSON())
+    return route.fulfill({ json: { ok: true } })
+  })
   const url = env.base + '/16' + name + '/index.html'
   if (name === 'stan' && !demo)
     await page.route(env.base + '/api/matsuru-friend', route => {
@@ -152,8 +159,19 @@ async function test(entry) {
     )
     console.log('complete', entry, total, a.key, profile(a.key)?.name)
     assert.ok(profile(a.key))
-    await page.waitForSelector('#mobby-town-return a')
-    await page.locator('#mobby-town-return a').click()
+    const card = page.locator('town-signup')
+    await card.locator('.line').waitFor()
+    assert.equal(await card.count(), 1)
+    assert.equal(await card.locator('.line').getAttribute('href'), link)
+    assert.equal(requests.length, pass)
+    const input = card.locator('input')
+    if (await input.isVisible()) await input.fill('signup@example.invalid')
+    const email = await input.inputValue()
+    await card.locator('button[type=submit]').click()
+    await card.locator('.success').waitFor()
+    assert.deepEqual(requests[pass], { email, notify: true })
+    assert.equal(await page.locator('#mobby-town-return, .mobby-followup').count(), 0)
+    await page.goto(env.base + '/')
     await page.waitForURL(env.base + '/')
     await page.waitForSelector('#sheet[open]')
     await snap((pass ? 'repeat-' : 'arrived-') + entry)

@@ -11,13 +11,14 @@
   function receipt(saved, retry) {
     const id = 'mobby-town-return'
     document.getElementById(id)?.remove()
+    if (saved) return
     const bar = document.createElement('div')
     bar.id = id
     bar.style.cssText =
       'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;display:flex;align-items:center;gap:6px;font:700 13px/1.4 sans-serif;color:#523726;z-index:9900;max-width:calc(100% - 24px);background:#fff8e8;border:2px solid #fff;box-shadow:0 3px 15px #5c381c36;border-radius:24px;padding:4px 8px 4px 13px'
     const a = document.createElement('a')
     a.href = '/'
-    a.textContent = saved ? '街に戻る' : '街に保存できません'
+    a.textContent = '街に保存できません'
     a.style.cssText = 'color:inherit;text-decoration:none;padding:6px 0;font:inherit'
     bar.append(a)
     function button(label, title, action) {
@@ -30,7 +31,7 @@
       btn.onclick = action
       bar.append(btn)
     }
-    if (!saved) button('再試行', '街への保存をやり直す', retry)
+    button('再試行', '街への保存をやり直す', retry)
     button('×', '閉じる', () => bar.remove())
     document.body.append(bar)
   }

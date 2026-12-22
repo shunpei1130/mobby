@@ -1,3 +1,4 @@
+import { register, signupText } from '../_town-registration.js';
 import { waitUntil } from "@vercel/functions";
 import { enqueue, quietEnd } from "../_matsuru-pacing.js";
 import { redis } from "../_matsuru-redis.js";
@@ -296,6 +297,16 @@ async function handleEvent(event,workers) {
 
   if (event?.type === "message" && event?.message?.type === "text") {
     await markLineMessageAsRead(event.message.markAsReadToken);
+    if (event.source?.type === 'user' && event.source.userId && event.message.text?.trim() === signupText) {
+      try {
+        await register('line', event.source.userId);
+      } catch {
+        await reply(event, '事前登録を保存できませんでした。少し時間をおいて「モビーの街 事前登録」ともう一度送ってね。');
+        return;
+      }
+      await reply(event, '「モビーの街」の事前登録が完了しました！iOSアプリを公開したら、このトークでお知らせするね。');
+      return;
+    }
     await handleTextEvent(event,workers);
   }
 

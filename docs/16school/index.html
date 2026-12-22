@@ -2,8 +2,7 @@
 <html lang="ja">
 <head>
   <script src="/town/passport.js" defer></script>
-  <link rel="stylesheet" href="../shared/diagnosis-followup.css?v=20261020-1">
-  <script src="../shared/diagnosis-followup.js?v=20261020-1" defer></script>
+  <script src="/shared/town-signup.js" defer></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0" />
   
@@ -4042,6 +4041,7 @@ gateSubmitButton.onclick = async () => {
           </div>
         </div>
 
+        <town-signup data-contact="${encodeURIComponent(state.profile?.email || '')}"></town-signup>
         <div style="text-align:center; margin-top:40px;">
            <button id="btnBack" style="color:#86868b; background:transparent;">回答を見直す</button>
         </div>

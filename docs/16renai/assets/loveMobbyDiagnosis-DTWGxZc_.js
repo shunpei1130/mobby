@@ -812,6 +812,7 @@ const _='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800
         <section><h4>相性がいい相手</h4><p>${r.match}</p></section>
         ${M(r.affirmation)}
       </div>
+      <town-signup data-contact="${encodeURIComponent(e.profile?.email || '')}"></town-signup>
       <div class="love-diagnosis__nav love-result-actions">
         <button class="button button--primary button--full love-compatibility-cta" type="button" data-love-open-compatibility>&#30456;&#24615;&#12434;&#35211;&#12427;</button>
       </div>
