@@ -125,7 +125,13 @@ export async function generate(op,input,key) {
     }:{systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:value}]}],generationConfig:config}
     const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(22500),
       headers,body:JSON.stringify(body)})
-    if(!response.ok)throw problem(({400:'schema',401:'auth',402:'credits',403:'access',429:'busy'})[response.status]||'provider',503)
+    if(!response.ok) {
+      const info=await response.json().catch(()=>null)
+      const detail=String(info?.error?.message||'')
+      if(response.status===403 && /payment method|card on file|credit card/i.test(detail))throw problem('account',503)
+      if(response.status===403 && /free tier|free credit|paid tier|purchase/i.test(detail))throw problem('model',503)
+      throw problem(({400:'schema',401:'auth',402:'credits',403:'access',429:'busy'})[response.status]||'provider',503)
+    }
     const json=await response.json()
     const candidate=gateway?json.choices?.[0]:json.candidates?.[0]
     if(!candidate || candidate.finish_reason==='content_filter'|| ['SAFETY','RECITATION','PROHIBITED_CONTENT','BLOCKLIST'].includes(candidate.finishReason)) throw problem('safety',422)
