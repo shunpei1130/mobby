@@ -6,7 +6,7 @@ async function firstDay() {
   const g = (active = await env.tab())
   const { page, open, close, click, pick, wait, run, snap, state, settled } = g
   await page.clock.setFixedTime(new Date('2026-12-22T14:20:00+09:00'))
-  await open()
+  await open({ returning: true })
   let s = await state()
   assert.equal(Object.keys(s.friends).length, 3)
   assert.equal(s.coins, 120)
@@ -18,7 +18,7 @@ async function firstDay() {
   await close()
   await pick('drop', 'cotton', 0.529)
   await wait(() => window.townTest.state.bag.cotton === 1)
-  await wait(() => window.demo.zoom > 0.8)
+  await wait(() => Math.abs(window.demo.zoom - 0.68) < 0.001)
   await pick('drop', 'cotton', 0.53)
   await wait(() => window.townTest.state.bag.cotton === 2)
   await snap('pickup')
@@ -143,11 +143,11 @@ async function firstDay() {
 async function houses() {
   const g = (active = await env.tab(false))
   const { page, pick, wait, open, state, click, close, snap, run } = g
-  await open()
+  await open({ returning: true })
   await page.keyboard.down('ArrowRight')
   await page.waitForTimeout(315)
   await page.keyboard.up('ArrowRight')
-  await wait(() => window.demo.zoom > 0.78)
+  await wait(() => Math.abs(window.demo.zoom - 0.68) < 0.001)
   assert.ok(await page.evaluate(() => window.demo.player.x > 0.4))
   await click('overview')
   await wait(() => window.demo.zoom < 0.05)
@@ -196,7 +196,7 @@ async function daily() {
   const g = (active = await env.tab())
   const { page, open, close, click, pick, wait, run, snap, state, settled } = g
   await page.clock.setFixedTime(new Date('2026-06-14T17:02:00+09:00'))
-  await open()
+  await open({ returning: true })
   await run('map')
   await snap('map')
   await click('go:garden')
@@ -290,7 +290,7 @@ async function daily() {
 async function district() {
   const g = (active = await env.tab())
   const { page, open, close, click, pick, wait, run, snap, state, settled } = g
-  await open()
+  await open({ returning: true })
   await run('go:market')
   await page.waitForTimeout(421)
   await snap('market')

@@ -17,16 +17,14 @@ async function walk() {
   await open()
   assert.equal(await page.locator('#hint').isVisible(), false)
   await click('menu')
-  assert.deepEqual(await page.locator('.rooms b').allTextContents(), [
-    'あそぶ',
-    '街づくり',
-    'もちもの',
-    '住民'
-  ])
+  assert.equal(await page.locator('.rooms b').count(), 0)
+  assert.equal(await page.locator('.tools [data-cmd="map"]').isVisible(), false)
+  assert.equal(await page.locator('#body [data-cmd="settings"]').isVisible(), true)
+  assert.match(await page.locator('#body .trail-card').innerText(), /雲の工房/)
   await click('guide')
   await click('resumeHint')
   await wait(() => window.townTest.state.bag.cotton === 1)
-  await wait(() => window.demo.zoom > 0.8)
+  await wait(() => Math.abs(window.demo.zoom - 0.68) < 0.001)
   await snap('first-walk')
   await click('follow')
   await wait(() => window.townTest.state.bag.cotton === 2)
@@ -68,7 +66,8 @@ async function walk() {
   await click('cancelMode')
   await wait(() => !window.demo.inConversation)
   await page.waitForTimeout(240)
-  assert.equal(await page.locator('#hint').isVisible(), false)
+  assert.equal(await page.locator('#pins .doorstep').count(), 1)
+  assert.equal(await page.locator('.tools [data-cmd="map"]').isVisible(), true)
   await run('find:' + guest)
   await wait(() => window.townTest.edit?.lens?.progress === 1)
   assert.equal((await state()).friends[guest].points, 1)
@@ -91,7 +90,7 @@ async function walk() {
 
 async function house() {
   const { page, open, wait, click, snap, close, end, state, settled, run } = (active = await env.tab())
-  await open()
+  await open({ returning: true })
   const door = async () => (await state()).layout.find(o => o.id === 'home')
   const lot = await door()
   assert.equal(lot.area, 'plaza')
@@ -183,7 +182,7 @@ async function house() {
 async function conversation() {
   const { page, open, wait, click, snap, close, end, state, settled, run } = (active = await env.tab())
   await page.clock.setFixedTime(new Date('2026-12-22T14:00:00+09:00'))
-  await open()
+  await open({ returning: true })
   await page.waitForFunction(() => !document.querySelector('#beacon').hidden)
   const rect = await page.locator('#beacon').boundingBox()
   await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + 4)
@@ -283,7 +282,64 @@ async function conversation() {
     'PASS dialogue turns, close, gifts, requests, original camera, seven window sizes, reduced motion'
   )
 }
-const cases = { walk, house, conversation }
+async function journey() {
+  const { page, open, wait, click, snap, close, end, state, settled, run } = (active = await env.tab())
+  await open()
+  assert.deepEqual(Object.keys((await state()).bag), ['thread'])
+  assert.equal(await page.locator('#pins .doorstep').count(),0)
+  assert.equal(await page.evaluate(()=>demo.items.filter(o=>o.info.type==='diagnosis').length),5)
+  assert.equal(await page.locator('#dock a:visible').count(),5)
+  await page.evaluate(()=>townTest.go('room'))
+  assert.equal(await page.evaluate(()=>demo.area),'plaza')
+  await run('go:woods')
+  assert.equal(await page.locator('#heading').textContent(),'街の思い出')
+  await close()
+  await click('menu')
+  for (const [width,height] of [[320,568],[375,667],[390,844],[844,390]]) {
+    await page.setViewportSize({width,height})
+    await page.waitForTimeout(240)
+    assert.ok(await page.locator('#body').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+    assert.equal(await page.locator('#body [data-cmd="myHome"]').count(),0)
+    assert.equal(await page.locator('#body [data-cmd="bag"]').count(),0)
+  }
+  await page.setViewportSize({width:390,height:844})
+  await close()
+  await run('find:g0')
+  await wait(()=>townTest.edit?.name==='chat' && demo.inConversation)
+  assert.equal(await page.locator('#mode [data-cmd^="gift:"]').count(),0)
+  await click('cancelMode')
+  await wait(()=>!demo.inConversation)
+  await settled()
+  await open()
+  await click('follow')
+  await wait(()=>townTest.state.bag.cotton===1)
+  await click('menu')
+  await click('bag')
+  assert.equal(await page.locator('#body [data-cmd="shop"]').count(),0)
+  await close()
+  // This player keeps collecting instead of crafting. The map should still open.
+  await page.evaluate(async()=>{
+    const { found }=await import('/town/model.js')
+    const ctx=window.townTest
+    while(ctx.state.points<18)found(ctx.state,'cotton')
+    await ctx.save()
+  })
+  await open()
+  assert.equal((await state()).bag.seed6,1)
+  await click('map')
+  assert.equal(await page.locator('[data-cmd="go:garden"]').count(),1)
+  assert.equal(await page.locator('[data-cmd="go:woods"]').count(),0)
+  await close()
+  await click('menu')
+  await click('playMenu')
+  assert.equal(await page.locator('#body [data-cmd="seek:fish0"]').count(),0)
+  assert.equal(await page.locator('#body [data-cmd="plots"]').count(),1)
+  await snap('early-play-menu')
+  await close()
+  await end()
+  console.log('PASS new town with five direct links, compact menu, alternate route, no locked gift or fishing actions')
+}
+const cases = { walk, journey, house, conversation }
 try {
   const selected = process.argv.slice(2)
   for (const name of selected.length ? selected : Object.keys(cases)) {

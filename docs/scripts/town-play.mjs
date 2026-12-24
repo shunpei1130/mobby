@@ -5,7 +5,7 @@ let active
 try {
   const { page, c, open, click, close, snap, wait, run, state, settled } = (active = await env.tab())
   await page.clock.setFixedTime(new Date('2026-03-14T12:30:00+09:00'))
-  await open()
+  await open({ returning: true })
   for (let i = 0; i < 4; i++) {
     const month = ['03', '06', '09', '12'][i]
     await page.clock.setFixedTime(new Date('2026-' + month + '-14T12:30:00+09:00'))

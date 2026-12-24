@@ -317,6 +317,7 @@ export function camera(ctx) {
     if (!good) return message('写真を保存できませんでした。空き容量を確認してください。')
     page = 0
     h.album()
+    ctx.feedback?.('photo')
     ctx.sound.reward()
     message('アルバムに残したよ' + (points ? '　思い出 ＋' + points : ''))
   }

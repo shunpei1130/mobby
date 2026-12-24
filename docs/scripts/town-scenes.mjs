@@ -4,7 +4,7 @@ const env = await environment()
 try {
   const { page, open, wait, c, snap, run } = await env.tab()
   await page.clock.setFixedTime(new Date('2026-04-19T12:37:00+09:00'))
-  await open()
+  await open({ returning: true })
   await page.evaluate(() => {
     window.townTest.state.points = 180
   })

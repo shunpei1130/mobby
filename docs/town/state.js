@@ -1,3 +1,4 @@
+import { guided, awardMilestones, shopStages, permits } from './steps.js'
 import { recruitment } from './edition.js'
 import { guides, characters, profile, favorite } from './residents.js'
 import { homeOptions } from './finishes.js'
@@ -266,7 +267,8 @@ export function earn(s, action, unique = null, once = false) {
   const old = s.points
   s.points += points
   s.coins += points * 10
-  if (stages.some(p => old < p && s.points >= p)) {
+  if (guided(s)) awardMilestones(s, old, receive, letter)
+  else if (stages.some(p => old < p && s.points >= p)) {
     const n = stages.filter(p => p <= s.points).length
     if (n === 2) for (let i = 6; i < 9; i++) receive(s, 'plot' + i)
     letter(
@@ -410,7 +412,8 @@ export function conversation(s, id) {
   return lines[(c.index + s.day) % lines.length]
 }
 export function requestItem(s, id) {
-  return Object.keys(materials)[(profile(id).index + s.day) % 8]
+  const wanted = Object.keys(materials)[(profile(id).index + s.day) % 8]
+  return permits(s, 'seek:' + wanted) ? wanted : 'cotton'
 }
 export function deliver(s, id, item, help = false) {
   const f = s.friends[id],
@@ -447,7 +450,7 @@ export function celebrate(s, id) {
   earn(s, 'birthday', id)
   return grow(s, id, 2)
 }
-export const buildingSlots = s => Math.min(3, stages.filter(p => s.points >= p).length) - s.built.length
+export const buildingSlots = s => shopStages(s).filter(p => s.points >= p).length - s.built.length
 export function unlock(s, id) {
   if (!['tailor', 'florist', 'decor'].includes(id) || s.built.includes(id) || buildingSlots(s) < 1)
     return false

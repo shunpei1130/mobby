@@ -1,3 +1,4 @@
+import { guided, ready, unlocked } from './steps.js'
 import { plaza } from './edition.js'
 import {
   $,
@@ -66,6 +67,7 @@ export function activitiesUI(ctx) {
   const { handlers: h, world: w, state: s, show, route, changed, message, close, life } = ctx
   let current = null
   function spotFor(id) {
+    if (id === 'thread' && !ready(s, 27)) return 'plaza'
     const k = kind(id),
       n = index(id)
     return k === 'fish'
@@ -79,7 +81,7 @@ export function activitiesUI(ctx) {
         : sources[id]
   }
   h.map = () => {
-    const list = destinations.map(area => {
+    const list = destinations.filter(area => unlocked(s, area)).map(area => {
       const open = s.points >= (required[area] || 0),
         [desc, img] = activities[area]
       return row(
@@ -89,7 +91,7 @@ export function activitiesUI(ctx) {
         open
           ? area === 'room' && s.home.name !== '自分の家'
             ? s.home.name + 'に帰る'
-            : desc
+            : area === 'plaza' && !ready(s, 44) ? '空のわたを拾おう' : desc
           : '街の思い出 ' + required[area] + '点で開く',
         w.area === area ? '<span class="tag good">現在地</span>' : ''
       )
@@ -102,12 +104,14 @@ export function activitiesUI(ctx) {
         small('trip', 'おでかけ', 'cloud')
       ) +
         deck(list) +
+        (guided(s) && !ready(s, 180) ? button('progress', ctx.trailCard(), 'trail-link') : '') +
         note('行きたい場所を選ぶと、すぐに移動できます。広場の案内板まで歩いても移動できます。')
     )
   }
   h.seek = id => {
     const area = spotFor(id)
     if (!area) return
+    if (!unlocked(s, area)) return h.progress()
     const type = kind(id)
     const eligible = o =>
       type === 'fish'
@@ -117,10 +121,11 @@ export function activitiesUI(ctx) {
           : o.type === 'drop' && o.id === id
     if (w.area !== area || !w.items.some(o => eligible(o.info))) ctx.go(area)
     else close()
+    if (id === 'thread' && !ready(s, 27)) life.addDrops(ctx)
     const choice =
       w.items.find(o => o.info.id === id && eligible(o.info)) || w.items.find(o => eligible(o.info))
     if (choice) w.goTo(choice.info)
-    else message('もう少し待つと、また見つかるよ。屋台にも寄ってみて。')
+    else message(ready(s, 27) ? 'もう少し待つと、また見つかるよ。屋台にも寄ってみて。' : '少し歩くと、また見つかるよ。')
   }
   function remove(o) {
     s.collected[o.spot] = Date.now() + (o.type === 'bug' ? 11000 : 24000)
@@ -136,6 +141,7 @@ export function activitiesUI(ctx) {
       if (s.collected[o.spot] > Date.now()) return
       remove(o)
       const outcome = found(s, o.id)
+      ctx.feedback?.('pickup')
       life.burst(w, o)
       changed(
         o.id === 'cotton' && s.bag.cotton === 1 && !s.seen.includes('cushion')
@@ -207,6 +213,7 @@ export function activitiesUI(ctx) {
       if (!started && elapsed >= duration) {
         started = edit.ready = true
         $('#cue').classList.add('now')
+        ctx.feedback?.('bite')
         $('#cue').textContent = '今だ！　' + cmd
         ctx.sound.reward()
       }
@@ -247,6 +254,7 @@ export function activitiesUI(ctx) {
     ctx.leave()
     const fresh = !s.seen.includes(id)
     const result = found(s, id)
+    ctx.feedback?.('catch')
     life.burst(w, w.player)
     ctx.save()
     ctx.sound.reward()

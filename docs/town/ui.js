@@ -1,3 +1,4 @@
+import { guided, permits } from './steps.js'
 import { icon } from './icons.js'
 import { kind, title, furnitureStyle } from './goods.js'
 import { profile } from './residents.js'
@@ -130,6 +131,12 @@ export function controls() {
     }
     toast.hidden = true
   }
+  function trimFuture(container) {
+    if (!guided(ctx.state)) return
+    for (const el of container.querySelectorAll('[data-cmd]'))
+      if (!permits(ctx.state, el.dataset.cmd)) el.remove()
+    for (const el of container.querySelectorAll('.actions:empty, .rooms:empty, .deck:empty')) el.remove()
+  }
   function show(title, markup, parent = 'menu', onClose = null) {
     const scrollTop = body.scrollTop,
       same = current === title && dialog.open
@@ -140,6 +147,7 @@ export function controls() {
     $('#heading').textContent = title
     dialog.querySelector('[data-cmd=back]').style.visibility = back ? 'visible' : 'hidden'
     body.innerHTML = markup
+    trimFuture(body)
     if (!dialog.open) {
       ctx.world?.pause(true)
       dialog.showModal()
@@ -172,6 +180,7 @@ export function controls() {
     leave()
     ctx.edit = { name, ...options }
     mode.innerHTML = markup
+    trimFuture(mode)
     mode.hidden = false
     document.body.classList.add('inmode', name)
     ctx.world?.lock(true)
@@ -186,6 +195,10 @@ export function controls() {
     if (ctx.committing) return ctx.committing.then(() => route(cmd))
     const [key, args] = splitAt(cmd)
     if (!handlers[key]) return
+    if (!permits(ctx.state, cmd)) {
+      if (!ctx.edit && handlers.progress) handlers.progress()
+      return
+    }
     try {
       const result = handlers[key](args)
       result?.catch?.(fail)

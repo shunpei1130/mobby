@@ -1,3 +1,4 @@
+import { guided, ready, journeyLevel, nextMilestone, milestones } from './steps.js'
 import { community, storageText } from './edition.js'
 import { inventory } from './inventory.js'
 import { neighbors } from './neighbors.js'
@@ -40,9 +41,11 @@ const options = {
 }
 export function play(ctx) {
   const { handlers: h, world: w, state: s, show, route, message } = ctx
-  let activeLevel = stages.filter(p => p <= s.points).length
+  const currentLevel = () => guided(s) ? journeyLevel(s) : stages.filter(p => p <= s.points).length
+  let activeLevel = currentLevel()
   ctx.checkLevel = () => {
-    const level = stages.filter(p => p <= s.points).length
+    const level = currentLevel()
+    ctx.levelPending = level !== activeLevel && !!ctx.edit
     if (level !== activeLevel && !ctx.edit) {
       activeLevel = level
       ctx.rebuild()
@@ -63,6 +66,25 @@ export function play(ctx) {
   camera(ctx)
   housing(ctx)
   h.progress = () => {
+    if (guided(s)) {
+      const unlocked = milestones.filter(([at]) => s.points >= at).reverse()
+      const items = unlocked.map(([at, name, img, detail]) => wrap('trail-row',
+        icon(img), wrap('main', '<b>' + html(name) + '</b>', note(detail)), stamp(at + '点')))
+      const next = nextMilestone(s)
+      const offer = ctx.recommend(true)
+      show('街の思い出',
+        ctx.trailCard() + info(stamp(s.points + '点', 'stan'), stamp(s.coins + ' コイン', 'coin')) +
+        note('好きな遊びで思い出が増えるよ。初めての発見はボーナスが2点。') +
+        (offer ? deck(row('resumeHint', offer.label, icon(offer.icon), offer.kicker)) : '') +
+        (items.length ? subtitle('できるようになったこと') + wrap('paper', items.slice(0, 2)) : '') +
+        (items.length > 2 ? '<details class="how"><summary>これまでの思い出</summary>' +
+          wrap('paper', items.slice(2)) + '</details>' : '') +
+        (s.history.length ? subtitle('最近のできごと') +
+          deck(s.history.slice(0, 6).map(str => wrap('line', icon('stan'), html(str)))) : '') +
+        actions(next ? small('map', '地図', 'map') : primary('map', '街を見渡す', 'map'),
+          buildingSlots(s) ? small('build', 'お店を選ぶ', 'shop') : ''))
+      return
+    }
     const t = ctx.time,
       next = stages.find(a => a > s.points)
     const list = stages.map((k, i) =>
@@ -117,7 +139,7 @@ export function play(ctx) {
     )
     show(
       '設定',
-      deck(entries) +
+      deck(entries, ctx.extraSettings?.() || '') +
         subtitle('街とアルバムの保存先') +
         text(
           ctx.temporary
@@ -159,11 +181,11 @@ export function play(ctx) {
           '歩き方とカメラ',
           '指を滑らせたままでも歩けるよ。2本指で拡大・縮小できるよ。近くの住民をタップして、お話してみよう。'
         ) +
-        details(...community.help) +
-        details(
+        (ready(s, 13) ? details(...community.help) : '') +
+        (ready(s, 27) ? details(
           '自分の街を作る',
           '集めた素材は「もちもの」の工房で家具にできるよ。「街づくり」で道を塗ったり、建物を動かしたりしよう。'
-        ) +
+        ) : '') +
         details(
           'キーボード操作',
           '矢印キーかWASDで移動、Enterで決定。Bでもちもの、Mで地図、Cで撮影、Escで閉じます。'

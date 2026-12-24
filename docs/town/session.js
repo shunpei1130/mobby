@@ -1,3 +1,4 @@
+import { beginJourney } from './steps.js'
 import { openTown, requiresPersistentStorage } from './store.js'
 import { fresh, normalize, nextDay } from './model.js'
 import { storageText } from './edition.js'
@@ -5,7 +6,7 @@ import { startLayout } from './layout.js'
 import { $, actions, primary, text } from './ui.js'
 
 export async function session(ctx) {
-  const make = () => fresh(startLayout(), ctx.time)
+  const make = () => beginJourney(fresh(startLayout(), ctx.time))
   const status = $('#save-status')
   let store,
     first = false,

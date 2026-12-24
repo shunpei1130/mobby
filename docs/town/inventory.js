@@ -1,3 +1,4 @@
+import { ready, knownRecipe } from './steps.js'
 import { community } from './edition.js'
 import {
   button,
@@ -77,6 +78,7 @@ export function inventory(ctx) {
   const goods = (ids, cmd, tag) => tiles(ids.map(id => itemTile(id, cmd + ':' + id, tag?.(id))))
   h.bag = t => {
     if (t && types[t]) bagType = t
+    if (!ready(s, 27)) bagType = 'all'
     const list = Object.keys(s.bag)
       .filter(id => bagType === 'all' || kind(id) === bagType)
       .reverse()
@@ -87,11 +89,13 @@ export function inventory(ctx) {
         small('shop', 'お店', 'shop'),
         small('wardrobe', '着替え', 'dress')
       ) +
-        tabs('bag', types, bagType) +
+        (ready(s, 27) ? tabs('bag', types, bagType) : '') +
         (list.length
           ? goods(list, 'item', id => (wearing(id) ? '着用中' : '× ' + quantity(id)))
           : blank('今は空っぽ。散歩しながら探してみよう。')) +
-        info(stamp(s.coins + ' コイン', 'coin'), stamp('釣り竿・虫取り網・じょうろ', 'seed')),
+        (ready(s, 23)
+          ? info(stamp(s.coins + ' コイン', 'coin'), stamp('釣り竿・虫取り網・じょうろ', 'seed'))
+          : note(ready(s, 18) ? '庭で虫取り網とじょうろを使えるよ。' : '広場で拾ったものを工房に持っていこう。')),
       'menu'
     )
   }
@@ -149,7 +153,8 @@ export function inventory(ctx) {
     )
   }
   h.craft = material => {
-    const now = Object.keys(recipes).filter(k => !material || recipes[k][material])
+    if (!ready(s, 13)) return s.bag.cushion ? h.item('cushion') : h.tourCraft()
+    const now = Object.keys(recipes).filter(k => knownRecipe(s, k) && (!material || recipes[k][material]))
     const fabric = small('scrap', '余り布でしおりを作る', 'book')
     const canMake = k => Object.entries(recipes[k]).every(([part, n]) => quantity(part) >= n)
     now.sort((a, b) => Number(canMake(b)) - Number(canMake(a)))
@@ -187,6 +192,7 @@ export function inventory(ctx) {
   h.weave = () => {
     const made = craft(s, 'cushion')
     if (!made) return h.tourCraft()
+    ctx.feedback?.('place')
     ctx.save()
     ctx.sound.reward()
     h.tourPlace()
@@ -227,6 +233,7 @@ export function inventory(ctx) {
   h.make = id => {
     const result = craft(s, id)
     if (!result) return message('材料が足りないみたい')
+    ctx.feedback?.('place')
     changed(result, 'item:' + id)
   }
   h.shop = key => {

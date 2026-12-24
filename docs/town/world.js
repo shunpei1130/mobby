@@ -1,3 +1,4 @@
+import { visibleInTown, usable } from './steps.js'
 import { plaza } from './edition.js'
 import { frameInterval } from './runtime.js'
 export { startLayout } from './layout.js'
@@ -151,7 +152,7 @@ export function createWorld(canvas, actions = {}) {
     sunlight.intensity = s
     canvas.style.background = 'linear-gradient(' + sky1 + ', ' + sky2 + ')'
   }
-  function setArea(id, layout, points = 0, season = 0, spawn = null, paving, home) {
+  function setArea(id, layout, points = 0, season = 0, spawn = null, paving, home, progress) {
     cancel()
     clearShot()
     area = id
@@ -161,21 +162,31 @@ export function createWorld(canvas, actions = {}) {
     areaRoot = group(scene)
     terrain(areaRoot, area, season, low, paving, palettes.indexOf(skyColors), home)
     items = []
-    function put(o, obj) {
+    function put(o, create) {
+      if (!visibleInTown(progress, o)) {
+        // Leave room for later construction without building dozens of
+        // invisible meshes or forcing a long detour around a little flower bed.
+        const bed = prop(areaRoot, { ...o, id: 'flowers', variant: 0, scale: 1.18 }, season, home)
+        items.push({ info: { ...o, id: 'flowers', type: 'scenery', r: 0.43, disabled: true }, obj: bed })
+        return
+      }
+      const obj = create()
       obj.position.set(o.x, 0, o.z)
       obj.rotation.y = o.a || 0
-      obj.userData.interact = o
+      if (!usable(progress, o)) o = { ...o, disabled: true }
+      if (!o.disabled) obj.userData.interact = o
       items.push({ info: o, obj })
     }
-    if (area === 'plaza') for (let h of houses) put(h, house(areaRoot, h.id))
-    for (let o of layout.filter(b => b.area === area)) put(o, prop(areaRoot, o, season, home))
+    if (area === 'plaza') for (let h of houses) put(h, () => house(areaRoot, h.id))
+    for (let o of layout.filter(b => b.area === area)) put(o, () => prop(areaRoot, o, season, home))
     for (let s of routes(area, points)) {
+      if (!visibleInTown(progress, s)) continue
       if (area === 'room' && s.id === 'plaza') {
         s.id = layout.find(o => o.id === 'home')?.area || 'plaza'
         s.name = '外'
         s.frontDoor = true
       }
-      put(s, sign(areaRoot, s, area))
+      put(s, () => sign(areaRoot, s, area))
     }
     blocks = items.map(o => o.info).filter(o => o.r > 0)
     const start = spawn || startPoint(area)
@@ -432,7 +443,9 @@ export function createWorld(canvas, actions = {}) {
     if (walking) {
       focusX = 0
       if (auto && !reduced) {
-        want = 0.871
+        // Stop where tracking has fully settled but both paths remain visible.
+        // Pinching, portraits and dialogue still have their own full range.
+        want = 0.68
         auto = false
       }
       const len = Math.hypot(x, z)

@@ -68,7 +68,8 @@ export function neighbors(ctx) {
             next +
             '"></progress>' +
             note('あと' + (next - n) + 'で「' + perks[stage + 1] + '」')
-          : note('大親友の絵はがきが届いているよ。'))
+          : note('大親友の絵はがきが届いているよ。')) +
+        (ctx.story?.summary(id) || '')
     )
   }
   const say = conversations(ctx, progress)
@@ -215,6 +216,7 @@ export function neighbors(ctx) {
       : item === favorite(id)
         ? '大好きな' + title(item) + '！　覚えてくれてたんだね。'
         : responses[(p.index + s.day) % responses.length]
+    ctx.feedback?.('friend')
     say(id, line, help ? '＋2　お礼 30枚' : item === favorite(id) ? '親密度 ＋2' : '親密度 ＋1')
     ctx.save()
     ctx.sound.reward()
@@ -243,6 +245,7 @@ export function neighbors(ctx) {
     const ok = celebrate(s, id)
     if (ok) {
       say(id, 'ありがとう！　いちばんにきみにお祝いしてほしかったんだ。', '親密度 ＋2')
+      ctx.feedback?.('friend')
       life.burst(w, ctx.edit.lens.friend.position)
       ctx.save()
       ctx.sound.reward()

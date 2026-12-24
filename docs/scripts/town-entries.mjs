@@ -37,7 +37,7 @@ async function entries() {
 }
 async function gestures() {
   const { c, page, open, click, run, close, wait, snap } = (active = await env.tab())
-  await open()
+  await open({ returning: true })
   const client = await c.newCDPSession(page)
   const touch = (type, coords = []) =>
     client.send('Input.dispatchTouchEvent', {
@@ -51,7 +51,7 @@ async function gestures() {
   await move([[268, 528]])
   await page.waitForTimeout(235)
   await end()
-  await wait(() => window.demo.zoom > 0.8)
+  await wait(() => Math.abs(window.demo.zoom - 0.68) < 0.001)
   assert.ok(await page.evaluate(() => window.demo.player.x > 0.25))
   await page.waitForTimeout(455)
   await start([
@@ -118,7 +118,7 @@ async function gestures() {
 }
 async function fallback() {
   const { page, c, open, run, snap, settled } = (active = await env.tab())
-  await open()
+  await open({ returning: true })
   await run('scrap')
   await settled()
   await page.evaluate(() => window.demo.renderer.forceContextLoss())

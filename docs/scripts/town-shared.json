@@ -44,6 +44,7 @@
     "sprites.js",
     "stage.js",
     "state.js",
+    "steps.js",
     "terrain.js",
     "three.min.js",
     "town.css",

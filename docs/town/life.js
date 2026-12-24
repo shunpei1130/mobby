@@ -1,3 +1,4 @@
+import { ready, unlocked } from './steps.js'
 import {
   T,
   cos,
@@ -121,7 +122,8 @@ export function where(s, t, id) {
     const place = s.layout.find(o => o.id === 'gift' + p.index)
     if (place) return place.area
   }
-  return dayArea(id, t.period, s.day)
+  const destination = dayArea(id, t.period, s.day)
+  return unlocked(s, destination) ? destination : 'plaza'
 }
 function neighbor(ctx, id, i, occupied) {
   const { state: s, world: w } = ctx
@@ -237,7 +239,10 @@ function neighbor(ctx, id, i, occupied) {
 export function addDrops(ctx) {
   const { world: w, state: s, time: t } = ctx,
     area = w.area
-  for (const [i, [type, x, z]] of (drops[area] || []).entries()) {
+  const spots = area === 'plaza' && ready(s, 4) && !ready(s, 27) && !s.bag.thread
+    ? [...drops.plaza, ['thread', 2.34, 1.59]] : drops[area] || []
+  for (const [i, [type, x, z]] of spots.entries()) {
+    if (area === 'plaza' && type !== 'cotton' && type !== 'thread' && !ready(s, 18)) continue
     const spot = area + '-' + i
     if (s.collected[spot] > Date.now() || w.items.some(o => o.info.spot === spot)) continue
     const point = nearestFree(area, w.blocks, { x, z })
@@ -387,7 +392,9 @@ export function populate(ctx) {
         s.garden.find(a => a.plot === index(info.id)),
         s.day
       )
-  const locals = Object.keys(s.friends).filter(id => where(s, t, id) === area)
+  const locals = Object.keys(s.friends).filter(id =>
+    where(s, t, id) === area && (ready(s, 13) || !['g1', 'g2'].includes(id) || ctx.focusNPC === id)
+  )
   const sleeper = s.activity.cushion?.friend
   if (sleeper && locals.includes(sleeper)) locals.unshift(...locals.splice(locals.indexOf(sleeper), 1))
   if (ctx.focusNPC && locals.includes(ctx.focusNPC))

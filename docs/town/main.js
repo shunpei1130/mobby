@@ -1,3 +1,4 @@
+import { ready, unlocked, usable } from './steps.js'
 import { plaza, storageText } from './edition.js'
 import { createWorldWhenReady, onFailure, bindRuntime } from './runtime.js'
 import { $, controls, icon, html, button, info } from './ui.js'
@@ -55,6 +56,7 @@ function refresh() {
     'dot',
     s.letters.some(a => !a.read) || buildingSlots(s) > 0 || s.arrivals.length > 0
   )
+  document.body.classList.toggle('first-steps', !ready(s, 13))
   ctx.updateOffer()
   lastNear = null
   viewState = ''
@@ -64,6 +66,7 @@ function resetPins() {
   pins.replaceChildren()
   pinList = []
   for (const { info: o } of w.items) {
+    if (o.disabled) continue
     const store = buildingNames[o.id]
     if (!store && o.type !== 'exit' && o.type !== 'resident' && o.type !== 'fish' && o.type !== 'trail')
       continue
@@ -96,7 +99,7 @@ function frame(near, time, dt) {
   const wide = w.zoom < 0.3
   const area = w.area
   if (!ctx.edit && !ctx.dialog.open && !w.inConversation) {
-    if (ctx.afterChat) {
+    if (ctx.afterChat || ctx.levelPending) {
       ctx.afterChat = false
       ctx.checkLevel()
       return
@@ -218,13 +221,13 @@ function rebuild(area, focusNPC = null) {
   if (!area) area = w.area
   ctx.focusNPC = focusNPC
   w.lighting(area === 'stroll' ? 3 : t.period)
-  w.setArea(area, s.layout, s.points, t.season, spawn, s.paving[area], s.home)
+  w.setArea(area, s.layout, s.points, t.season, spawn, s.paving[area], s.home, s)
   skyTick = ctx.life.populate(ctx)
   resetPins()
   refresh()
 }
 function go(area, focus = null) {
-  if (!places[area] || ctx.state.points < (required[area] || 0)) return
+  if (!places[area] || !unlocked(ctx.state, area) || ctx.state.points < (required[area] || 0)) return
   ctx.leave()
   ctx.close()
   rebuild(area, focus)
@@ -234,7 +237,7 @@ function go(area, focus = null) {
   }
 }
 function interact(o) {
-  if (!ctx.ready || !o || ctx.edit || ctx.dialog.open) return
+  if (!ctx.ready || !o || o.disabled || !usable(ctx.state, o) || ctx.edit || ctx.dialog.open) return
   ctx.world.cancel()
   if (o.type === plaza.type) ctx.route(plaza.command(o))
   else if (o.frontDoor) ctx.route('leaveHome')

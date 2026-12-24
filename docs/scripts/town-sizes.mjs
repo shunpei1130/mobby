@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const env = await environment()
 try {
   const { c, page, open, click, snap, run } = await env.tab()
-  await open()
+  await open({ returning: true })
   await page.waitForTimeout(1900)
   const cases = [
     [320, 568],

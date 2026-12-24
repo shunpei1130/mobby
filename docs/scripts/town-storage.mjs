@@ -10,7 +10,7 @@ async function queue(page, batch) {
 }
 async function recovery() {
   const { page, open, click, snap, c, run, state, settled } = await env.tab()
-  await open()
+  await open({ returning: true })
   await run('scrap')
   await settled()
   await run('scrap')
@@ -93,7 +93,7 @@ async function community() {
   const { page, c, open, run, wait, close, state, settled, snap, click } = await env.tab(false)
   await page.goto(env.base + '/16stan/index.html?result=' + encodeURIComponent('こうはみ'))
   await page.waitForSelector('#btnStartFromShared')
-  await open()
+  await open({ returning: true })
   assert.equal(Object.keys((await state()).friends).length, 3)
   const a = residents[65],
     b = residents[66]
@@ -180,7 +180,7 @@ async function community() {
 }
 async function quota() {
   const { page, c, open, run, wait, close, state, settled, snap, click } = await env.tab()
-  await open()
+  await open({ returning: true })
   const a = residents[65]
   const one = pending(a.key, 1)
   await queue(page, [one])

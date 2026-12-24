@@ -1,8 +1,23 @@
-import { actions, button, deck, icon, primary, row, wrap } from './ui.js'
+import { guided, ready, nextMilestone, permits } from './steps.js'
+import { actions, button, deck, icon, primary, row, wrap, html, thumb } from './ui.js'
 
 // Each edition provides the extra destination below the game controls.
 export function menu(ctx, { loading, editing, footer }) {
   const { handlers: h, show } = ctx
+  ctx.trailCard = () => {
+    const s = ctx.state, next = nextMilestone(s)
+    if (!next) return guided(s) ? wrap('paper', 'すべての場所に行けるようになったよ！') : ''
+    const [at, name, image] = next
+    return wrap('trail-card', icon(image), wrap('main',
+      '<small>あと' + (at - s.points) + '点で</small><strong>' + html(name) + '</strong>',
+      '<progress aria-label="次の楽しみまで" max="' + at + '" value="' + s.points + '"></progress>'))
+  }
+  const suggestion = () => {
+    const tip = ctx.recommend?.(true)
+    if (!tip || !permits(ctx.state, tip.cmd)) return ''
+    const art = tip.material ? thumb(tip.material) : icon(tip.icon)
+    return wrap('trail-hint', row('resumeHint', tip.label, art, tip.kicker))
+  }
   h.endEdit = () => {
     ctx.leave()
     h.menu()
@@ -27,10 +42,27 @@ export function menu(ctx, { loading, editing, footer }) {
     if (!ctx.ready) return loading()
     const s = ctx.state,
       unread = s.letters.filter(m => !m.read).length
+    if (!ready(s, 13)) {
+      show('メニュー',
+        suggestion() +
+        button('progress', ctx.trailCard(), 'trail-link') +
+        deck(
+          ready(s, 4) ? row('bag', 'もちもの', icon('bag'), '拾ったもの・作ったもの') : '',
+          ready(s, 10) ? row('camera', '写真を撮る', icon('photo')) + row('album', 'アルバム', icon('book')) : '',
+          unread ? row('mail', 'ポスト', icon('mail'), 'お手紙が' + unread + '通届いたよ') : ''
+        ) +
+        actions(button('guide', '遊び方', 'action', 'walk'), button('settings', '設定', 'action', 'settings')) +
+        footer(), '')
+      return
+    }
     const rooms = [
-      ['playMenu', 'あそぶ', '釣り・虫とり・畑', 'fish'],
-      ['build', '街づくり', '自分の家・家具・道', 'home'],
-      ['bag', 'もちもの', '着替え・お買い物', 'bag'],
+      ready(s, 18)
+        ? ['playMenu', 'あそぶ', ready(s, 23) ? '釣り・虫とり・畑' : '虫とり・畑', 'fish']
+        : ['craft', '雲の工房', 'クッション・しおり', 'craft'],
+      ready(s, 27)
+        ? ['build', '街づくり', '自分の家・家具・道', 'home']
+        : ['myHome', '自分の家', '表札・模様替え', 'home'],
+      ['bag', 'もちもの', ready(s, 27) ? '着替え・お買い物' : '工房・持ち物', 'bag'],
       ['friends', '住民', unread ? 'お手紙が' + unread + '通届いたよ' : '会いにいく・手紙', 'friend']
     ]
     const tools = [
@@ -41,6 +73,7 @@ export function menu(ctx, { loading, editing, footer }) {
     ]
     show(
       'メニュー',
+      (!ready(s, 52) ? button('progress', ctx.trailCard(), 'trail-link') : '') +
       wrap(
         'rooms',
         rooms.map(([cmd, name, desc, img]) =>
@@ -70,7 +103,7 @@ export function menu(ctx, { loading, editing, footer }) {
     ]
     show(
       'あそぶ',
-      deck(items.map(([cmd, title, desc, img]) => row(cmd, title, icon(img), desc))) +
+      deck(items.filter(([cmd]) => permits(ctx.state, cmd)).map(([cmd, title, desc, img]) => row(cmd, title, icon(img), desc))) +
         actions(
           button('collection', '街の図鑑', 'action', 'book'),
           button('progress', '街の思い出', 'action', 'stan')

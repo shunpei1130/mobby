@@ -1,3 +1,4 @@
+import { unlocked } from './steps.js'
 import { plaza } from './edition.js'
 import { group, ring, bake, dispose, PI, TAU, sin, cos } from './primitives.js'
 import { prop, dyes } from './props.js'
@@ -168,6 +169,7 @@ export function builder(ctx) {
         const ok = commitLayout(s, { ...draft }, guest)
         ctx.leave()
         if (!ok) return
+        ctx.feedback?.('place')
         ctx.rebuild()
         changed(ok)
         ctx.life.burst(w, draft)
@@ -285,7 +287,7 @@ export function builder(ctx) {
     area = places[key] ? key : area
     const list = s.layout.filter(b => b.area === area)
     const exposed = Object.fromEntries(
-      Object.entries(places).filter(([k]) => (required[k] || 0) <= s.points)
+      Object.entries(places).filter(([k]) => (required[k] || 0) <= s.points && unlocked(s, k))
     )
     show(
       '置いたもの',

@@ -1,3 +1,4 @@
+import { guided, ready, permits, nextActivity } from './steps.js'
 import { community, recruitment } from './edition.js'
 import { birthday } from './model.js'
 import { profile } from './residents.js'
@@ -42,9 +43,20 @@ export function recommendation(s, force = false) {
   const intro = firstWalk(s)
   if (
     intro &&
-    (force || (!s.tips?.skipIntro && (s.started === s.day || s.tips?.started || s.activity.cushion)))
+    permits(s, intro.cmd) &&
+    (force || (!s.tips?.skipIntro && (guided(s) || s.started === s.day || s.tips?.started || s.activity.cushion)))
   )
     return intro
+  if (guided(s) && !ready(s, 52)) {
+    if (s.letters.some(m => m.cushion && !m.read) && (force || !s.noticed.readReminder))
+      return plan('mail', 'お礼の手紙を読む', 'mail')
+    if (!force && s.noticed.readReminder) return null
+    const visitor = recruitment.visitor?.(s)
+    if (visitor && (force || visitor.id !== s.noticed.guest)) return first(...community.invitation(visitor))
+    const next = nextActivity(s)
+    if (next && (force || s.noticed.nextActivity !== next[0])) return plan(...next)
+    return null
+  }
   if (!force && (s.noticed.followed || (s.started === s.day && !s.tips?.skipIntro && !intro))) return null
   const visitor = recruitment.visitor?.(s)
   if (visitor && (force || visitor.id !== s.noticed.guest))
@@ -88,7 +100,11 @@ export function welcome(ctx) {
     const tip = ctx.offer
     if (!tip || ctx.edit || w.pending) return
     if (tip.intro) (s.tips ??= {}).started = true
-    else if (tip.cmd !== 'arrived') s.noticed.followed = true
+    else if (tip.cmd !== 'arrived') {
+      if (tip.cmd === 'mail') s.noticed.readReminder = true
+      if (!ready(s, 52)) s.noticed.nextActivity = tip.cmd
+      else s.noticed.followed = true
+    }
     ctx.save()
     ctx.route(tip.cmd)
   }
@@ -100,6 +116,7 @@ export function welcome(ctx) {
   h.resumeHint = () => {
     s.noticed.dismissed = false
     s.noticed.followed = false
+    delete s.noticed.nextActivity
     s.tips = { ...s.tips, skipIntro: false, started: true }
     ctx.close()
     ctx.save()

@@ -773,3 +773,78 @@ body.failed #homebar {
     font-size: 13px;
   }
 }
+
+/* New towns show one nearby discovery. Keep the map in the menu until there is a second destination. */
+body.first-steps .top [data-cmd="map"] {
+  display: none;
+}
+.trail-link {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  border: none;
+}
+.trail-card, .trail-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.trail-card {
+  background: #e5f6e4;
+  padding: 12px 16px;
+  color: #275949;
+  border: 1px solid #c4e7d0;
+  border-radius: 20px;
+}
+.trail-card > svg, .trail-row > svg {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.trail-card .main, .trail-row .main {
+  flex: 1;
+  min-width: 0;
+}
+.trail-card small {
+  margin-right: 8px;
+  font-size: 12px;
+}
+.trail-card strong {
+  display: inline-block;
+  font-size: 15px;
+}
+.trail-card progress {
+  display: block;
+  margin: 7px 0 0;
+  height: 7px;
+  width: 100%;
+  background: white;
+  accent-color: #339574;
+}
+.trail-row + .trail-row {
+  border-top: 1px dashed #e3d6bb;
+  padding-top: 10px;
+}
+.trail-row > b {
+  font-size: 12px;
+  white-space: nowrap;
+  color: #347256;
+}
+.trail-hint .choice {
+  background: #fff1c3;
+  border: 1px solid #efd488;
+}
+
+.trail-hint .choice { width: 100%; }
+.trail-card progress {
+  appearance: none;
+  border: none;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #fafff7;
+}
+.trail-card progress::-webkit-progress-bar { background: #fafff7; border-radius: 99px; }
+.trail-card progress::-webkit-progress-value { background: #51ab84; border-radius: 99px; }
+.trail-card progress::-moz-progress-bar { background: #51ab84; border-radius: 99px; }

@@ -66,9 +66,21 @@ export async function environment({ demo = false } = {}) {
       if (mobile) await page.touchscreen.tap(point.x, point.y)
       else await page.mouse.click(point.x, point.y)
     }
-    const open = async () => {
+    const open = async ({ returning = false } = {}) => {
       await page.goto(base + '/?qa=1')
       await page.waitForFunction(() => !!window.townTest, null, { timeout: 13500 })
+      if (returning) {
+        // Store a pre-journey town, then reopen through the real migration path.
+        await page.evaluate(async () => {
+          const ctx = window.townTest
+          const { receive } = await import('/town/model.js')
+          delete ctx.state.journey
+          for (const id of ['seed0', 'seed1', 'seed6']) if (!ctx.state.bag[id]) receive(ctx.state, id)
+          if (!(await ctx.save())) throw Error('Could not prepare a returning player')
+        })
+        await page.reload()
+        await page.waitForFunction(() => !!window.townTest, null, { timeout: 13500 })
+      }
       await page.waitForTimeout(350)
     }
     const close = async () => {

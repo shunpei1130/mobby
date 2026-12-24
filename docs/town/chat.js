@@ -1,3 +1,4 @@
+import { permits } from './steps.js'
 import { $, button, html, icon } from './ui.js'
 import { birthday, requestItem } from './model.js'
 import { profile } from './residents.js'
@@ -129,10 +130,10 @@ export function conversations(ctx, progress) {
       option('chatAsk', 'おしゃべり', 'friendly') +
       (party
         ? option('celebrate:' + id, 'お祝いする')
-        : f.help !== s.day
+        : f.help !== s.day && permits(s, 'help')
           ? option('help:' + id, 'お願い')
           : '') +
-      (f.gift !== s.day ? option('gift:' + id, '贈りもの') : '') +
+      (f.gift !== s.day && permits(s, 'gift') ? option('gift:' + id, '贈りもの') : '') +
       bye()
     )
   }
@@ -158,8 +159,11 @@ export function conversations(ctx, progress) {
     const chat = current()
     if (!chat) return
     const id = chat.companion
-    const question =
-      chat.nap && !chat.turn ? pillow : chats[(s.day + profile(id).index + chat.turn) % chats.length]
+    const nap = chat.nap && !chat.turn
+    const index = (s.day + profile(id).index + chat.turn) % chats.length
+    const custom = !nap && ctx.story?.question(id, chat.turn)
+    const question = custom?.lines ?? (nap ? pillow : chats[index])
+    chat.topic = custom?.key ?? (nap ? 'pillow' : ['cloud', 'walk', 'shop', 'breeze', 'time'][index])
     chat.turn++
     chat.question = question
     chat.say(
@@ -170,8 +174,9 @@ export function conversations(ctx, progress) {
   h.reply = n => {
     const chat = current()
     const pair = chat?.question?.[n]
-    if (!pair) return
+    if (!pair || !['1', '2'].includes(String(n))) return
     chat.question = null
+    ctx.story?.reply(chat.companion, chat.topic, Number(n))
     chat.say(pair[0], option('continueChat', 'つづき', 'friendly') + bye(), '', true)
     chat.next = () => say(chat.companion, pair[1])
     chat.timer = setTimeout(() => {
