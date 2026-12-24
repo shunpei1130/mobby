@@ -1,9 +1,10 @@
 // Small, typed generative assets. Only numbers, colours and short plain text
 // reach the game. There is no eval, model-authored SVG, remote mesh or image URL.
+import { getVercelOidcToken } from '@vercel/oidc'
 import { validDrawing, validVolume, validIssue } from '../town/maker-model.js'
 const string={ type:'string' }
 const list=(items,minItems,maxItems)=>({type:'array',items,minItems,maxItems})
-const obj=properties=>({type:'object',properties,required:Object.keys(properties)})
+const obj=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false})
 const chat={reply:string,chips:list(string,2,3)}
 const schemas={
   sketch:obj({...chat,title:string,layers:list(string,0,38)}),
@@ -106,17 +107,30 @@ export async function generate(op,input,key) {
     const config={responseMimeType:'application/json',responseJsonSchema:schemas[op],
       maxOutputTokens:op==='sketch'||op==='volume'?4200:1800,temperature:op==='review'?.05:op==='volume'?.34:.85}
     if(model.startsWith('gemini-3'))config.thinkingConfig={thinkingLevel:'minimal'}
-    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent'
+    const gateway=!key
+    const url=gateway?'https://ai-gateway.vercel.sh/v1/chat/completions':
+      'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent'
+    const headers={'Content-Type':'application/json'}
+    if(gateway) {
+      let token=process.env.AI_GATEWAY_API_KEY
+      if(!token)try { token=await getVercelOidcToken() } catch { throw problem('auth',503) }
+      headers.Authorization='Bearer '+token
+    } else headers['x-goog-api-key']=key
+    const value=JSON.stringify(input)
+    const body=gateway?{
+      model:'google/'+model,
+      messages:[{role:'system',content:system},{role:'user',content:value}],
+      max_tokens:config.maxOutputTokens,temperature:config.temperature,
+      response_format:{type:'json_schema',json_schema:{name:'studio_'+op,schema:schemas[op],strict:true}}
+    }:{systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:value}]}],generationConfig:config}
     const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(22500),
-      headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:JSON.stringify(input)}]}],generationConfig:config})
-    })
-    if(!response.ok)throw problem(response.status===429?'busy':'provider',503)
+      headers,body:JSON.stringify(body)})
+    if(!response.ok)throw problem(({400:'schema',401:'auth',402:'credits',403:'access',429:'busy'})[response.status]||'provider',503)
     const json=await response.json()
-    const candidate=json.candidates?.[0]
-    if(!candidate || ['SAFETY','RECITATION','PROHIBITED_CONTENT','BLOCKLIST'].includes(candidate.finishReason)) throw problem('safety',422)
+    const candidate=gateway?json.choices?.[0]:json.candidates?.[0]
+    if(!candidate || candidate.finish_reason==='content_filter'|| ['SAFETY','RECITATION','PROHIBITED_CONTENT','BLOCKLIST'].includes(candidate.finishReason)) throw problem('safety',422)
     try {
-      const raw=candidate.content.parts.filter(p=>!p.thought).map(p=>p.text).join('')
+      const raw=gateway?candidate.message.content:candidate.content.parts.filter(p=>!p.thought).map(p=>p.text).join('')
       return parse(op,JSON.parse(raw),input)
     }catch{
       if(pass||op==='review')throw problem('format',502)

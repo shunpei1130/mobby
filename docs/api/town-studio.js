@@ -1,3 +1,4 @@
+import { studioStore } from './_town-shelf.js'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { validDrawing, validCharm } from '../town/maker-model.js'
 import { conversation, generate, problem } from './_town-art.js'
@@ -19,63 +20,43 @@ function sketch(v) {
   check(v && typeof v.title==='string' && v.title.trim() && v.title.length<=38 && validDrawing(v.parts))
   return {title:v.title,parts:v.parts}
 }
-async function store(...cmd) {
-  const url=process.env.TOWN_STUDIO_REDIS_REST_URL||process.env.MATSURU_REDIS_REST_URL
-  const token=process.env.TOWN_STUDIO_REDIS_REST_TOKEN||process.env.MATSURU_REDIS_REST_TOKEN
-  if(!url?.startsWith('https://')||!token)throw problem('storage',503)
-  const res=await fetch(url,{method:'POST',signal:AbortSignal.timeout(5000),redirect:'error',
-    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(cmd)})
-  if(!res.ok)throw problem('storage',503)
-  const data=await res.json()
-  if(data.error||!('result' in data))throw problem('storage',503)
-  return data.result
-}
 async function quota(db,bucket,n,seconds) {
   const key=prefix+'quota:'+bucket+':'+Math.floor(Date.now()/(seconds*1000))
-  const count=await db('INCR',key)
-  if(count===1)await db('EXPIRE',key,seconds+90)
+  const count=await db.count(key,seconds+90)
   if(!Number.isInteger(count)||count>n)throw problem('limit',429)
 }
-export function createStudio({db=store,ai=generate,secret,apiKey}={}) {
-  const key=apiKey||process.env.GEMINI_API_KEY
-  const signing=secret||process.env.TOWN_STUDIO_SIGNING_KEY||key
-  if(!key||!signing)throw problem('unavailable',503)
+export function createStudio({db=studioStore(),ai=generate,secret,apiKey}={}) {
+  const key=apiKey||process.env.TOWN_STUDIO_GEMINI_KEY
+  const root=secret||process.env.TOWN_STUDIO_SIGNING_KEY||process.env.BLOB_READ_WRITE_TOKEN
+  if(!root)throw problem('unavailable',503)
+  const signing=createHmac('sha256',root).update(prefix+'maker/receipts').digest()
   const mac=(use,value)=>createHmac('sha256',signing).update(prefix+use+'\n'+JSON.stringify(value)).digest('hex')
   const authorOf=owner=>{
     check(typeof owner==='string' && device.test(owner))
     return mac('author',owner).slice(0,28)
   }
-  const index=prefix+'shelf'
-  const itemKey=id=>prefix+'work:'+id
   const cost=async ip=>{
     await quota(db,'caller:'+ip,65,DAY)
-    await quota(db,'all',440,DAY)
+    await quota(db,'all',140,DAY)
   }
   return async (body,addr) => {
     const {op}=body
     check(['sketch','volume','interview','issue','list','publish','remove','report'].includes(op))
     const ip=mac('quota',addr).slice(0,24)
     await quota(db,'minute:'+ip,35,60)
-    if(op==='list') {
-      const ids=await db('ZREVRANGE',index,0,47)
-      if(!ids?.length)return {items:[]}
-      const list=await db('MGET',...ids.filter(id=>listing.test(id)).map(itemKey))
-      return {items:list.filter(Boolean).map(x=>JSON.parse(x)).filter(validCharm)}
-    }
+    if(op==='list') return {items:await db.items()}
     if(op==='remove'||op==='report') {
       check(typeof body.id==='string' && listing.test(body.id))
-      const k=itemKey(body.id)
-      const item=JSON.parse(await db('GET',k))
+      const item=await db.item(body.id)
       if(!item)return {removed:true}
       if(op==='remove') {
         if(!same(item.author,authorOf(body.owner)))throw problem('owner',403)
       } else {
-        // Immediately take the work off the public shelf, retain for review only.
+        // Hide the listing immediately. A short-lived tombstone suppresses re-listing.
         await quota(db,'reports:'+ip,8,DAY)
-        await db('SET',prefix+'review:'+body.id,JSON.stringify(item),'EX',30*DAY)
+        await db.set('review:'+body.id,true,30*DAY)
       }
-      await db('DEL',k)
-      await db('ZREM',index,body.id)
+      await db.unlist(body.id)
       return {removed:true}
     }
     if(op==='publish') {
@@ -85,8 +66,8 @@ export function createStudio({db=store,ai=generate,secret,apiKey}={}) {
       if(!same(work.seal,mac('finished',design)))throw problem('proof',403)
       const author=authorOf(body.owner)
       const id=mac('listing',design).slice(0,28)
-      if(await db('GET',prefix+'review:'+id))throw problem('review',422)
-      const existing=JSON.parse(await db('GET',itemKey(id)))
+      if(await db.get('review:'+id))throw problem('review',422)
+      const existing=await db.item(id)
       if(existing){
         if(!same(existing.author,author))throw problem('owner',403)
         return {id,author}
@@ -95,28 +76,23 @@ export function createStudio({db=store,ai=generate,secret,apiKey}={}) {
       const verdict=await ai('review',design,key)
       if(!verdict.approved||/[<>{}@#\\/:]|\d{5}/.test(design.title))throw problem('review',422)
       const item={...design,id,author,price:24}
-      const saved=await db('SET',itemKey(id),JSON.stringify(item),'EX',90*DAY,'NX')
-      if(!saved)throw problem('busy',409)
-      await db('ZADD',index,Date.now(),id)
-      await db('ZREMRANGEBYRANK',index,0,-501)
-      await db('EXPIRE',index,91*DAY)
+      await db.save(item)
       return {id,author}
     }
     if(op==='volume'){
       const pic=sketch(body.drawing)
       if(!same(body.drawing.proof,mac('draft',pic)))throw problem('proof',403)
       const k=prefix+'volume:'+mac('cache',pic)
-      const prior=await db('GET',k)
-      if(prior)return JSON.parse(prior)
-      await cost(ip)
-      if(!await db('SET',k+':busy','1','EX',55,'NX'))throw problem('processing',409)
-      try {
+      return db.exclusive(k,async()=>{
+        const prior=await db.get(k)
+        if(prior)return prior
+        await cost(ip)
         const {depth}=await ai(op,pic,key)
         check(validCharm({...pic,depth}))
         const result={depth,seal:mac('finished',{...pic,depth})}
-        await db('SET',k,JSON.stringify(result),'EX',DAY)
+        await db.set(k,result,DAY)
         return result
-      }finally{await db('DEL',k+':busy').catch(()=>{})}
+      })
     }
     const input=conversation(body)
     if(op==='issue') {
