@@ -25,8 +25,7 @@ async function quota(db,bucket,n,seconds) {
   const count=await db.count(key,seconds+90)
   if(!Number.isInteger(count)||count>n)throw problem('limit',429)
 }
-export function createStudio({db=studioStore(),ai=generate,secret,apiKey}={}) {
-  const key=apiKey||process.env.TOWN_STUDIO_GEMINI_KEY
+export function createStudio({db=studioStore(),ai=generate,secret}={}) {
   const root=secret||process.env.TOWN_STUDIO_SIGNING_KEY||process.env.BLOB_READ_WRITE_TOKEN
   if(!root)throw problem('unavailable',503)
   const signing=createHmac('sha256',root).update(prefix+'maker/receipts').digest()
@@ -73,7 +72,7 @@ export function createStudio({db=studioStore(),ai=generate,secret,apiKey}={}) {
         return {id,author}
       }
       await cost(ip)
-      const verdict=await ai('review',design,key)
+      const verdict=await ai('review',design)
       if(!verdict.approved||/[<>{}@#\\/:]|\d{5}/.test(design.title))throw problem('review',422)
       const item={...design,id,author,price:24}
       await db.save(item)
@@ -82,12 +81,12 @@ export function createStudio({db=studioStore(),ai=generate,secret,apiKey}={}) {
     if(op==='volume'){
       const pic=sketch(body.drawing)
       if(!same(body.drawing.proof,mac('draft',pic)))throw problem('proof',403)
-      const k=prefix+'volume:'+mac('cache',pic)
+      const k=prefix+'volume:'+mac('shape-v2',pic)
       return db.exclusive(k,async()=>{
         const prior=await db.get(k)
         if(prior)return prior
         await cost(ip)
-        const {depth}=await ai(op,pic,key)
+        const {depth}=await ai(op,pic)
         check(validCharm({...pic,depth}))
         const result={depth,seal:mac('finished',{...pic,depth})}
         await db.set(k,result,DAY)
@@ -109,7 +108,7 @@ export function createStudio({db=studioStore(),ai=generate,secret,apiKey}={}) {
       }
     }
     await cost(ip)
-    const result=await ai(op,input,key)
+    const result=await ai(op,input)
     if(result.drawing)result.drawing.proof=mac('draft',result.drawing)
     if(result.proposal)result.proposal.proof=mac('proposal',result.proposal)
     return result
