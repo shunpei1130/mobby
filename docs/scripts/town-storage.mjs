@@ -229,7 +229,73 @@ async function quota() {
   await c.close()
   console.log('PASS quarantine incomplete arrivals and album writes, retry once without data loss')
 }
-const checks = { community, recovery, failure, quota }
+async function photoFormats() {
+  const { page, c, open, run, click, wait, settled, state } = await env.tab()
+  await open({ returning: true })
+  await run('camera')
+  await click('shutter')
+  await click('saveShot')
+  await wait(() => window.townTest.state.album.length === 1)
+  await settled()
+  const id = (await state()).album[0].id
+  const inspect = async () => page.evaluate(async id => {
+    const store = window.townTest.store
+    const info = []
+    for (const key of [id, 'tn-' + id]) {
+      const image = await store.photo(key)
+      const bytes = await image.arrayBuffer()
+      const bitmap = await createImageBitmap(image)
+      const digest = await crypto.subtle.digest('SHA-256', bytes)
+      info.push([image.type, bitmap.width, bitmap.height, Array.from(new Uint8Array(digest))])
+      bitmap.close()
+    }
+    return info
+  }, id)
+  const first = await inspect()
+  assert.ok(first.every(([type, w, h]) => type === 'image/jpeg' && w > 0 && h > 0))
+  await open()
+  assert.deepEqual(await inspect(), first)
+  // Recreate the old format only in this isolated Chromium test database.
+  const buffered = await page.evaluate(async id => {
+    const db = await new Promise((ok, fail) => {
+      const request = indexedDB.open('mobby-town-v1')
+      request.onsuccess = () => ok(request.result)
+      request.onerror = () => fail(request.error)
+    })
+    const tx = db.transaction('albums', 'readwrite')
+    const photos = tx.objectStore('albums')
+    let count = 0
+    const done = new Promise((ok, fail) => {
+      tx.oncomplete = () => ok(count)
+      tx.onabort = () => fail(tx.error)
+    })
+    for (const key of [id, 'tn-' + id]) {
+      const request = photos.get(key)
+      request.onsuccess = () => {
+        if (request.result instanceof ArrayBuffer) {
+          count++
+          photos.put(new Blob([request.result], { type: 'image/jpeg' }), key)
+        }
+      }
+    }
+    db.close()
+    return done
+  }, id)
+  assert.equal(buffered, 2)
+  await open()
+  assert.deepEqual(await inspect(), first)
+  await run('camera')
+  await click('shutter')
+  await click('saveShot')
+  await wait(() => window.townTest.state.album.length === 2)
+  await settled()
+  await open()
+  assert.equal((await state()).album.length, 2)
+  assert.deepEqual(await inspect(), first)
+  await c.close()
+  console.log('PASS full-size JPEG and thumbnail use buffers, reopen unchanged and coexist with old Blobs')
+}
+const checks = { community, recovery, failure, quota, photoFormats }
 try {
   const args = process.argv.slice(2)
   for (const key of args.length ? args : Object.keys(checks)) {

@@ -22,7 +22,9 @@ export function arrivals() {
 export const requiresPersistentStorage = () => false
 
 export async function openTown() {
-  const store = await openBrowserTown(dbName)
+  // Some WebKit builds leave IndexedDB writes pending for canvas Blobs.
+  // Buffer new JPEGs before the transaction. Existing Blob records stay readable.
+  const store = await openBrowserTown(dbName, { buffers: true })
   store.inbox = {
     read: arrivals,
     apply: importRuns,
