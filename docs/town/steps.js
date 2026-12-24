@@ -22,7 +22,8 @@ const gates = {
 const venues = { school: 13, love: 4, stan: 18, renai: 10, night: 44 }
 const recipes = { cushion: 4, flowers: 18, bench: 23, lamp: 23, lantern: 23, hat0: 27, wrap4: 27, rug: 27 }
 const actions = {
-  craft: 4, recipe: 4, make: 4, bag: 4, scrap: 13, playMenu: 18,
+  craft: 4, recipe: 4, make: 4, bag: 4, tourCraft: 4, weave: 4, tourPlace: 4,
+  map: 13, scrap: 13, playMenu: 18,
   camera: 10, album: 10, napCamera: 10, friends: 10, birthdays: 13,
   help: 13, gift: 13, give: 13, fulfill: 13, sell: 13, build: 13, selectPiece: 13, layout: 13,
   myHome: 13, roomDecor: 13, homeStyle: 13, move: 13, putAway: 13,

@@ -32,6 +32,9 @@ export function firstWalk(s) {
     return first('seek:cotton', '光るわたを拾う', 'cloud', '雲のクッションを作ろう', 'cotton')
   if (s.bag.cotton < 2)
     return first('seek:cotton', 'あと1つ拾う', 'cloud', '空のわたが1つ集まったよ', 'cotton')
+  // A gift can bring the second cotton before the workshop opens.
+  if (!ready(s, 4))
+    return first('seek:cotton', 'わたを拾いに行く', 'cloud', 'もうすぐ工房がひらくよ', 'cotton')
   if (!s.bag.thread)
     return first('seek:thread', '虹の糸を拾う', 'walk', 'あと1つで材料がそろうよ', 'thread')
   return first('tourCraft', 'クッションを作る', 'craft', '材料がそろったよ！')

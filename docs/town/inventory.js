@@ -1,4 +1,4 @@
-import { ready, knownRecipe } from './steps.js'
+import { ready, knownRecipe, unlocked, permits } from './steps.js'
 import { community } from './edition.js'
 import {
   button,
@@ -53,14 +53,13 @@ const types = {
 }
 const shops = { stall: '空の屋台', catalog: '注文帳', tailor: '仕立て屋', florist: '花屋', decor: '家具屋' }
 const resources = {
-  cotton: '広場、見晴らし台',
-  wood: 'わた雲の森',
-  pearl: '浜辺、月明かりの小道',
-  thread: '商店街、雲の庭',
-  petal: '広場、庭、商店街',
-  crystal: '森、雲の庭、月明かりの小道',
-  shell: '星砂の浜辺',
-  honey: '庭、森、雲の庭'
+  cotton: ['plaza', 'lookout'], wood: ['woods'], pearl: ['beach', 'stroll'],
+  thread: ['market', 'trip'], petal: ['plaza', 'garden', 'market', 'trip'],
+  crystal: ['woods', 'trip', 'stroll', 'lookout'], shell: ['beach'], honey: ['garden', 'woods', 'trip']
+}
+const areas = {
+  plaza: '広場', garden: '庭', market: '商店街', woods: 'わた雲の森', beach: '浜辺',
+  trip: '雲の庭', stroll: '月明かりの小道', lookout: '見晴らし台'
 }
 const slot = id => (id.startsWith('hat') ? 'hat' : 'wrap')
 export const wear = (s, id) => ({ ...s.worn, [slot(id)]: id })
@@ -73,6 +72,13 @@ export function inventory(ctx) {
     shopId = 'stall',
     shopTab = 'daily'
   const quantity = id => s.bag[id] || 0
+  const locations = id => {
+    if (!resources[id]) return ''
+    if (id === 'thread' && !unlocked(s, 'market')) return '広場（糸がなくなると現れるよ）'
+    if (!permits(s, 'seek:' + id)) return '街が広がると拾えるよ'
+    return resources[id].filter(area => unlocked(s, area)).map(area => areas[area]).join('、')
+  }
+  const habitatText = id => unlocked(s, 'trip') ? habitat(id) : habitat(id).replace('森・雲の庭', '森')
   const wearing = id => s.worn[slot(id)] === id
   const coins = () => info(stamp(s.coins.toLocaleString('ja-JP') + ' コイン', 'coin'))
   const goods = (ids, cmd, tag) => tiles(ids.map(id => itemTile(id, cmd + ':' + id, tag?.(id))))
@@ -118,8 +124,8 @@ export function inventory(ctx) {
       preview(thumb(id)) +
         info(stamp(types[k]), stamp('持ち物　' + s.bag[id] + '個')) +
         (reward ? note('住民との大切な記念品。売らずに街やお部屋に飾ってね。') : '') +
-        (k === 'fish' || k === 'bug' ? note('見つかる場所　' + habitat(id)) : '') +
-        (k === 'material' ? note('見つかる場所　' + resources[id]) : '') +
+        (k === 'fish' || k === 'bug' ? note('見つかる場所　' + habitatText(id)) : '') +
+        (k === 'material' ? note('見つかる場所　' + locations(id)) : '') +
         actions(buttons),
       'bag'
     )
@@ -211,7 +217,7 @@ export function inventory(ctx) {
               'seek:' + part,
               title(part),
               thumb(part),
-              resources[part],
+              locations(part),
               '<span class="tag ' +
                 (quantity(part) >= n ? 'good' : '') +
                 '">' +
@@ -344,13 +350,24 @@ export function inventory(ctx) {
     h.shop()
   }
   h.collection = t => {
-    if (t && types[t] && t !== 'all') bookType = t
-    const entries = Object.keys(allGoods).filter(
-      k => kind(k) === bookType && !k.startsWith('gift') && !k.startsWith('bond')
-    )
-    const known = entries.filter(k => s.seen.includes(k))
     const list = { ...types }
     delete list.all
+    if (!unlocked(s, 'market')) {
+      delete list.clothes
+      delete list.furniture
+    }
+    if (!unlocked(s, 'woods')) delete list.fish
+    if (t && Object.hasOwn(list, t)) bookType = t
+    if (!Object.hasOwn(list, bookType)) bookType = 'bug'
+    const entries = Object.keys(allGoods).filter(id => {
+      if (kind(id) !== bookType || /^(gift|bond)/.test(id)) return false
+      if (s.seen.includes(id)) return true
+      if (['fish', 'bug', 'material'].includes(bookType)) return permits(s, 'seek:' + id)
+      if (bookType === 'plant' || bookType === 'seed')
+        return unlocked(s, 'market') || s.seen.includes('seed' + index(id)) || id === 'plant5'
+      return !id.startsWith('season') || ready(s, 44)
+    })
+    const known = entries.filter(k => s.seen.includes(k))
     show(
       '街の図鑑',
       tabs('collection', list, bookType) +
@@ -373,11 +390,11 @@ export function inventory(ctx) {
     const active = s.seen.includes(id),
       type = kind(id)
     const detail = ['fish', 'bug'].includes(type)
-      ? habitat(id)
-      : resources[id] ||
+      ? habitatText(id)
+      : locations(id) ||
         {
           clothes: '屋台・仕立て屋・工房',
-          seed: '屋台・花屋',
+          seed: unlocked(s, 'market') ? '屋台・花屋' : '育てた花や果物を収穫すると、次の種や苗も手に入るよ。',
           plant:
             index(id) === 5 ? '花に水をあげると、まれに違う色が咲くよ。' : '畑に種や苗を植えて育てよう。',
           furniture: id.startsWith('season')

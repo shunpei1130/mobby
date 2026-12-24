@@ -188,7 +188,8 @@ export function play(ctx) {
         ) : '') +
         details(
           'キーボード操作',
-          '矢印キーかWASDで移動、Enterで決定。Bでもちもの、Mで地図、Cで撮影、Escで閉じます。'
+          ['矢印キーかWASDで移動', 'Enterで決定', ready(s, 4) && 'Bでもちもの',
+            ready(s, 13) && 'Mで地図', ready(s, 10) && 'Cで撮影', 'Escで閉じます。'].filter(Boolean).join('、')
         ) +
         actions(primary('playMenu', '遊びを選ぶ', 'fish'), button('map', '地図を開く', 'action', 'map'))
     )
