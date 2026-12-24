@@ -100,12 +100,12 @@ function parse(op,v,input) {
   return {reply,chips,...(propose?{proposal:{title,kicker:clean(v.kicker,32),cover:clipped(Math.trunc(Number(v.cover)||0),0,5)}}:{})}
 }
 export async function generate(op,input,key) {
-  const model=process.env.TOWN_STUDIO_MODEL||'gemini-3.1-flash-lite'
+  const model=process.env.TOWN_STUDIO_MODEL||'gemini-2.5-flash'
   for(let pass=0;pass<2;pass++) {
     const repair=pass? ' 前回は形式が不正確。特に個数・文字数を数え直して正確に。' : ''
     const system=common+'\n'+briefs[op]+repair
     const config={responseMimeType:'application/json',responseJsonSchema:schemas[op],
-      maxOutputTokens:op==='sketch'||op==='volume'?4200:1800,temperature:op==='review'?.05:op==='volume'?.34:.85}
+      maxOutputTokens:op==='sketch'||op==='volume'?5600:3100,temperature:op==='review'?.05:op==='volume'?.34:.85}
     if(model.startsWith('gemini-3'))config.thinkingConfig={thinkingLevel:'minimal'}
     const gateway=!key
     const url=gateway?'https://ai-gateway.vercel.sh/v1/chat/completions':
