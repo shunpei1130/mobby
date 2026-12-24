@@ -100,12 +100,13 @@ function parse(op,v,input) {
   return {reply,chips,...(propose?{proposal:{title,kicker:clean(v.kicker,32),cover:clipped(Math.trunc(Number(v.cover)||0),0,5)}}:{})}
 }
 export async function generate(op,input,key) {
-  const model=process.env.TOWN_STUDIO_MODEL||'gemini-2.5-flash'
+  const model=process.env.TOWN_STUDIO_MODEL||'gemini-2.5-flash-lite'
   for(let pass=0;pass<2;pass++) {
     const repair=pass? ' 前回は形式が不正確。特に個数・文字数を数え直して正確に。' : ''
     const system=common+'\n'+briefs[op]+repair
     const config={responseMimeType:'application/json',responseJsonSchema:schemas[op],
-      maxOutputTokens:op==='sketch'||op==='volume'?5600:3100,temperature:op==='review'?.05:op==='volume'?.34:.85}
+      maxOutputTokens:op==='sketch'||op==='volume'?3600:1800,temperature:op==='review'?.05:op==='volume'?.34:.85}
+    if(model.startsWith('gemini-2.5')) config.thinkingConfig={thinkingBudget:0}
     if(model.startsWith('gemini-3'))config.thinkingConfig={thinkingLevel:'minimal'}
     const gateway=!key
     const url=gateway?'https://ai-gateway.vercel.sh/v1/chat/completions':
@@ -123,7 +124,7 @@ export async function generate(op,input,key) {
       max_tokens:config.maxOutputTokens,temperature:config.temperature,
       response_format:{type:'json_schema',json_schema:{name:'studio_'+op,schema:schemas[op],strict:true}}
     }:{systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:value}]}],generationConfig:config}
-    const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(22500),
+    const response=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(24500),
       headers,body:JSON.stringify(body)})
     if(!response.ok) {
       const info=await response.json().catch(()=>null)
