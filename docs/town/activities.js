@@ -1,3 +1,4 @@
+import { plaza } from './edition.js'
 import {
   $,
   button,
@@ -49,7 +50,7 @@ const destinations = [
   'lookout'
 ]
 const activities = {
-  plaza: ['診断の家・お祭り・採集', 'stan'],
+  plaza: [plaza.house + '・お祭り・採集', 'stan'],
   garden: ['畑で花や果物を育てよう', 'seed'],
   room: ['表札・屋根の色・部屋の模様替え', 'home'],
   market: ['屋台・図書館・掲示板・郵便局・ゲームセンター', 'shop'],

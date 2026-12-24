@@ -8,7 +8,7 @@
         "town:stage-demo": "node scripts/town-stage.mjs",
         "town:check-demo": "node scripts/town-diagnoses.mjs --demo",
         "town:build": "node scripts/town-vendor.mjs",
-        "town:test": "node --test scripts/town.test.mjs",
+        "town:test": "node --test scripts/town.test.mjs scripts/town-registration.test.mjs scripts/town-shared.test.mjs",
         "town:browser": "node scripts/town-browser.mjs && node scripts/town-storage.mjs && node scripts/town-diagnoses.mjs && node scripts/town-play.mjs && node scripts/town-entries.mjs && node scripts/town-sizes.mjs && node scripts/town-scenes.mjs && node scripts/town-paths.mjs && node scripts/town-guidance.mjs",
         "town:art": "node scripts/town-art.mjs && node scripts/town-cover.mjs",
         "town:perf": "node scripts/town-perf.mjs",

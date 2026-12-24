@@ -1,3 +1,4 @@
+import { audioAvailable } from './runtime.js'
 // Small original melodies. Audio never starts before an explicit gesture.
 export function sound() {
   let context,
@@ -31,11 +32,15 @@ export function sound() {
     osc.stop(t + len + 0.01)
   }
   function unlock() {
-    if (!enabled) return
+    if (!enabled || !audioAvailable()) return
     if (!context) {
       const Audio = window.AudioContext || window.webkitAudioContext
       if (!Audio) return
-      context = new Audio()
+      try {
+        context = new Audio()
+      } catch {
+        return
+      }
       master = context.createGain()
       master.connect(context.destination)
       master.gain.value = 0.32
@@ -55,15 +60,17 @@ export function sound() {
       wind.connect(master)
       source.start()
     }
-    if (context.state === 'suspended') context.resume().catch(() => {})
+    if (context.state === 'suspended' || context.state === 'interrupted') context.resume().catch(() => {})
   }
   addEventListener('pointerdown', unlock, { passive: true })
   addEventListener('keydown', unlock)
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) context?.suspend().catch(() => {})
-    else if (enabled && context) context.resume().catch(() => {})
-  })
   return {
+    suspend() {
+      context?.suspend().catch(() => {})
+    },
+    resume() {
+      if (enabled && context && !document.hidden) context.resume().catch(() => {})
+    },
     enable(v, gesture = false) {
       enabled = v
       if (!v) context?.suspend().catch(() => {})

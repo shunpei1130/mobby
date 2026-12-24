@@ -130,7 +130,7 @@ export function housing(ctx) {
     field = 'roof'
     show(
       '表札と色を変える',
-      '<label class="door-name">表札<input id="plate" type="text" autocomplete="off" maxlength="10" value="' +
+      '<label class="door-name">表札<input id="plate" type="text" enterkeyhint="done" autocomplete="off" maxlength="10" value="' +
         html(draft.name) +
         '" placeholder="自分の家"></label>' +
         '<div class="sample"><canvas width="640" height="350" aria-label="おうちの完成イメージ"></canvas></div>' +
@@ -145,6 +145,12 @@ export function housing(ctx) {
         draft = null
       }
     )
+    body.querySelector('#plate').addEventListener('keydown', e => {
+      if (!e.isComposing && e.key === 'Enter') {
+        e.preventDefault()
+        e.currentTarget.blur()
+      }
+    })
     update()
   }
   const update = () => {

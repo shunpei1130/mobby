@@ -1,3 +1,5 @@
+import { plaza, storageText } from './edition.js'
+import { createWorldWhenReady, onFailure, bindRuntime } from './runtime.js'
 import { $, controls, icon, html, button, info } from './ui.js'
 import { site } from './site.js'
 import { session } from './session.js'
@@ -33,7 +35,7 @@ let skyTick,
 const testing = location.hostname === '127.0.0.1' && new URLSearchParams(location.search).get('qa') === '1'
 
 function description(o) {
-  if (o.type === 'diagnosis') return o.name + '診断の家'
+  if (o.type === plaza.type) return plaza.label(o)
   if (o.type === 'resident') return o.name + 'と話す'
   if (o.type === 'exit') return o.name + 'へ'
   if (o.type === 'drop') return o.name + 'を拾う'
@@ -137,11 +139,10 @@ function frame(near, time, dt) {
       let tight = false
       if (home && wide) {
         at.y += 19
-        // The five diagnosis shortcuts change height with the viewport and safe area.
-        // Keep the whole nameplate tappable, including its lower edge.
+        // Keep the whole nameplate above any bottom bar and the safe area.
         const floor = Math.min(
           hint.hidden || innerWidth > innerHeight ? Infinity : hint.offsetTop,
-          dock.offsetTop - (Math.abs(at.x - innerWidth / 2) < 136 ? 22 : 4),
+          dock ? dock.offsetTop - (Math.abs(at.x - innerWidth / 2) < 136 ? 22 : 4) : Infinity,
           innerHeight - (innerWidth > innerHeight ? 88 : 110)
         )
         if (at.y + 18 > floor) {
@@ -235,7 +236,7 @@ function go(area, focus = null) {
 function interact(o) {
   if (!ctx.ready || !o || ctx.edit || ctx.dialog.open) return
   ctx.world.cancel()
-  if (o.type === 'diagnosis') ctx.route('diagnose:' + o.id)
+  if (o.type === plaza.type) ctx.route(plaza.command(o))
   else if (o.frontDoor) ctx.route('leaveHome')
   else if (o.type === 'exit') go(o.id)
   else if (o.type === 'resident') ctx.route('talk:' + o.id)
@@ -261,12 +262,13 @@ function fail(err) {
   $('#cover').hidden = false
   $('#notice').hidden = true
   $('#fallback').hidden = false
+  if (err.storage) $('#fallback p').textContent = err.message
 }
 async function start() {
   ctx.time = calendar()
   const [[{ createWorld }, life, { play }]] = await Promise.all([gameModules, session(ctx)])
   const s = ctx.state
-  const w = createWorld(canvas, {
+  const w = await createWorldWhenReady(createWorld, canvas, {
     frame,
     interact,
     message: ctx.message,
@@ -321,6 +323,7 @@ async function start() {
     document.body.classList.remove('loading')
     $('#notice').hidden = true
     $('#cover').hidden = true
+    ctx.onFirstFrame?.()
     if (testing) {
       window.demo = w
       window.townTest = ctx
@@ -330,7 +333,7 @@ async function start() {
       const receipt = document.createElement('span')
       receipt.className = 'first-save'
       receipt.setAttribute('role', 'status')
-      receipt.textContent = 'このブラウザに保存しました'
+      receipt.textContent = storageText.where + 'に保存しました'
       $('.wallet').append(receipt)
       const done = () => receipt.remove()
       addEventListener('pointerdown', done, { once: true, passive: true })
@@ -340,27 +343,11 @@ async function start() {
   })
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault()
-    fail(new Error('3D描画が中断されました'))
+    onFailure(ctx, new Error('3D描画が中断されました'), fail)
   })
-  addEventListener('pageshow', e => {
-    if (e.persisted) {
-      updateClock()
-      ctx.sync()
-      w.resize()
-    }
-  })
-  addEventListener('storage', e => {
-    if (e.key?.startsWith('mobby.town.arrival.') && e.newValue) ctx.sync()
-  })
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      updateClock()
-      ctx.sync()
-      w.resize()
-    }
-  })
+  bindRuntime(ctx, updateClock)
   setInterval(() => {
     if (!document.hidden) updateClock()
   }, 10000)
 }
-start().catch(fail)
+start().catch(error => onFailure(ctx, error, fail))

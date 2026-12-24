@@ -397,12 +397,6 @@ body.loading #beacon {
   .offer span {
     gap: 1px;
   }
-  #dock {
-    padding-block: 6px;
-  }
-  #dock i {
-    width: 31px;
-  }
 }
 @media (max-width: 365px) {
   .tools .round {
@@ -485,7 +479,7 @@ body.loading #beacon {
     animation: none;
   }
 }
-/* Group destinations by what to do. Preserve direct access to all site services. */
+/* Group destinations by what to do. */
 .rooms {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

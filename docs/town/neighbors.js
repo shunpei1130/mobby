@@ -1,8 +1,9 @@
+import { community, recruitment } from './edition.js'
 import { places } from './map.js'
 import { conversations } from './chat.js'
 import { title, kind, colors } from './goods.js'
 import { dyes } from './props.js'
-import { profile, guides, rank, titles, favorite } from './residents.js'
+import { profile, residents, guides, rank, titles, favorite } from './residents.js'
 import { talk, requestItem, birthday, birthdayIn, celebrate, deliver, claimMail } from './model.js'
 import {
   button,
@@ -46,6 +47,9 @@ const responses = [
 export function neighbors(ctx) {
   const { state: s, handlers: h, show, route, world: w, changed, life, message } = ctx
   let addressBook = 'all'
+  const [postCmd, postLabel, postIcon, postDetail] = community.post
+  const avatarFor = (id, p) =>
+    wrap('duo', portrait(id), community.showCostume ? thumb('actor' + p.index) : '')
   const home = id => life.where(s, ctx.time, id)
   const titleOf = id => titles[rank(s.friends[id].points)]
   const stats = id =>
@@ -71,7 +75,7 @@ export function neighbors(ctx) {
   h.friends = tab => {
     if (tab) addressBook = tab
     const ids = Object.keys(s.friends)
-    const cols = { all: 'みんな', near: 'この場所', new: '診断の住民', staff: '働く仲間' }
+    const cols = { all: 'みんな', near: 'この場所', new: community.group, staff: '働く仲間' }
     const list = ids
       .filter(
         id =>
@@ -84,7 +88,7 @@ export function neighbors(ctx) {
     const count = ids.length - guides.length
     show(
       '街で暮らすモビー',
-      info(stamp('診断の住民　' + count + ' / 96', 'friend'), stamp('働く仲間　3人')) +
+      info(stamp(community.count(count, residents.length), 'friend'), stamp('働く仲間　3人')) +
         deck(
           row(
             'mail',
@@ -110,10 +114,10 @@ export function neighbors(ctx) {
             )
           : blank(
               addressBook === 'new'
-                ? '診断を新しく完了したら、その子がここで暮らし始めるよ。'
+                ? community.hint
                 : '今はこの場所に住民がいないよ。'
             )) +
-        actions(small('birthdays', '誕生日', 'renai'), small('library', 'モビー図鑑', 'book'))
+        actions(small('birthdays', '誕生日', 'renai'), small(...community.directory))
     )
   }
   h.friend = id => {
@@ -122,11 +126,11 @@ export function neighbors(ctx) {
     if (!f) return
     const gift = 'gift' + p.index,
       framed = s.stamps.includes(id)
-    const avatar = p.img ? wrap('duo', portrait(id), thumb('actor' + p.index)) : preview(portrait(id))
+    const avatar = p.img ? avatarFor(id, p) : preview(portrait(id))
     show(
       p.name,
       avatar +
-        info(stamp(p.job || '診断の住民'), stamp(places[home(id)], 'map')) +
+        info(stamp(p.job || community.group), stamp(places[home(id)], 'map')) +
         progress(id) +
         note(p.summary || p.voice) +
         (f.points >= 16 ? wrap('paper', text('「' + p.voice + '」')) : '') +
@@ -264,7 +268,7 @@ export function neighbors(ctx) {
       '雲の郵便局',
       deck(
         row('mail', '届いた手紙', icon('mail'), '住民からの贈り物を受け取ろう'),
-        row('contact', 'お問い合わせ', icon('book'), 'モビー診断の運営に連絡する')
+        row(postCmd, postLabel, icon(postIcon), postDetail)
       ),
       ''
     )
@@ -280,14 +284,14 @@ export function neighbors(ctx) {
                 row(
                   'letter:' + a.id,
                   a.subject,
-                  a.gift ? thumb(a.gift) : icon('mail'),
+                  recruitment.visitor && a.guest ? portrait(a.guest) : a.gift ? thumb(a.gift) : icon('mail'),
                   a.from,
                   a.read ? '' : '<span class="tag good">新着</span>'
                 )
               )
             )
           : blank('街に来た子からの手紙や、今日の思い出がここに届くよ。')) +
-        actions(small('contact', 'お問い合わせ', 'mail'))
+        actions(small(...community.mailbox))
     )
   }
   h.letter = id => {
@@ -322,7 +326,7 @@ export function neighbors(ctx) {
               text(title(l.gift) + (received ? 'を受け取ったよ！' : '　受け取り済み'))
             )
           : '') +
-        actions(primary('mail', 'ポストに戻る', 'mail'), button('bag', 'もちものを見る', 'action', 'bag')),
+        ctx.mailActions(l),
       'mail'
     )
     if (received) ctx.save()
@@ -344,7 +348,7 @@ export function neighbors(ctx) {
       const gained = amount ? stamp('親密度 ＋' + amount, 'renai') : ''
       const intro = wrap(
         'welcome',
-        wrap('duo', portrait(id), thumb('actor' + p.index)),
+        avatarFor(id, p),
         subtitle(p.name),
         info(stamp(newHere ? '今日から街の住民' : 'また会えたね', 'friend'), gained)
       )

@@ -1,3 +1,5 @@
+import { plaza } from './edition.js'
+import { frameInterval } from './runtime.js'
 export { startLayout } from './layout.js'
 import { T, group, PI, cos, sin, clamp, dispose, bake, ring } from './primitives.js'
 import { mobby } from './mobby.js'
@@ -186,6 +188,8 @@ export function createWorld(canvas, actions = {}) {
     renderer.shadowMap.needsUpdate = true
   }
   function resize() {
+    // During iOS transitions a WebView can briefly have no drawable area.
+    if (!canvas.clientWidth || !canvas.clientHeight) return
     width = canvas.clientWidth
     height = canvas.clientHeight
     ratio = width / height
@@ -256,7 +260,7 @@ export function createWorld(canvas, actions = {}) {
   }
   function goTo(to) {
     const isItem = !!to.type
-    const pos = to.type === 'diagnosis' || buildingNames[to.id] ? entrance(to) : to
+    const pos = to.type === plaza.type || buildingNames[to.id] ? entrance(to) : to
     const radius = pos !== to ? 0.52 : isItem ? (to.r || 0) + 1.15 : 0.36
     const route = pathfind(area, blocks, player, pos, radius)
     if (!route) {
@@ -287,7 +291,7 @@ export function createWorld(canvas, actions = {}) {
         }
         if (o.userData.interact) {
           const item = o.userData.interact
-          if (locked && item.type !== 'furniture' && item.type !== 'diagnosis') break
+          if (locked && item.type !== 'furniture' && item.type !== plaza.type) break
           if (actions.select?.(item)) return
           goTo(item)
           return
@@ -449,7 +453,7 @@ export function createWorld(canvas, actions = {}) {
   }
   function draw(ts) {
     frame = requestAnimationFrame(draw)
-    if (document.hidden || (paused && last && ts - last < 80)) return
+    if (document.hidden || (last && ts - last < frameInterval(paused, low))) return
     const dt = Math.min((ts - last) / 1000, 0.083)
     last = ts
     time += dt
@@ -470,7 +474,7 @@ export function createWorld(canvas, actions = {}) {
         dz > 0.7 &&
         dz < 7.7 &&
         Math.abs(dx) < info.r + 0.38 &&
-        (info.type === 'diagnosis' || info.id === 'tree' || buildingNames[info.id])
+        (info.type === plaza.type || info.id === 'tree' || buildingNames[info.id])
       occlude(obj, hide && !editing)
     }
     camera(dt)

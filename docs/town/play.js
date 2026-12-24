@@ -1,3 +1,4 @@
+import { community, storageText } from './edition.js'
 import { inventory } from './inventory.js'
 import { neighbors } from './neighbors.js'
 import { activitiesUI } from './activities.js'
@@ -121,12 +122,11 @@ export function play(ctx) {
         text(
           ctx.temporary
             ? '保存できません。現在は一時的に遊んでいます。'
-            : 'この端末のこのブラウザに自動保存します。'
+            : storageText.settings(ctx.store)
         ) +
-        note(
-          'ブラウザのサイトデータを消すと街は元に戻せません。別の端末やブラウザへの引き継ぎには対応していません。'
-        ) +
+        note(storageText.warning) +
         actions(
+          h.privacy ? small('privacy', 'データとプライバシー') : '',
           small('retrySave', ctx.temporary ? '再読み込み' : '保存を再試行'),
           small('guide', '遊び方', 'walk')
         )
@@ -159,10 +159,7 @@ export function play(ctx) {
           '歩き方とカメラ',
           '指を滑らせたままでも歩けるよ。2本指で拡大・縮小できるよ。近くの住民をタップして、お話してみよう。'
         ) +
-        details(
-          '診断で住民を増やす',
-          '広場の家か、画面下の5つの診断からスタート。診断結果のモビーが記念品を持ってやってくるよ。同じ子なら親密度が3上がるよ。'
-        ) +
+        details(...community.help) +
         details(
           '自分の街を作る',
           '集めた素材は「もちもの」の工房で家具にできるよ。「街づくり」で道を塗ったり、建物を動かしたりしよう。'

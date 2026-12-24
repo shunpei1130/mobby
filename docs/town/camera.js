@@ -1,3 +1,4 @@
+import { storageText } from './edition.js'
 import { mobby } from './mobby.js'
 import { dispose } from './primitives.js'
 import { places } from './map.js'
@@ -278,9 +279,11 @@ export function camera(ctx) {
     const buttons = stored
       ? (peers ? small('compareShot', '同じ場所を見比べる', 'photo') : '') + small('deleteShot', '削除')
       : ''
+    const nativeShare = ctx.store?.sharePhoto
     const share =
-      navigator.canShare &&
-      navigator.canShare({ files: [new File([shot.blob], 'mobby.jpg', { type: 'image/jpeg' })] })
+      nativeShare ||
+      (navigator.canShare &&
+        navigator.canShare({ files: [new File([shot.blob], 'mobby.jpg', { type: 'image/jpeg' })] }))
     show(
       stored ? '思い出の写真' : '写真ができました',
       preview +
@@ -291,11 +294,11 @@ export function camera(ctx) {
               button('redoShot', '撮り直す', 'action', 'photo')
             )) +
         actions(
-          small('exportShot', '画像をダウンロード'),
+          nativeShare ? '' : small('exportShot', '画像をダウンロード'),
           share ? small('shareShot', '共有する') : '',
           buttons
         ) +
-        note('写真はこのブラウザにだけ保存されます。'),
+        note('写真は' + storageText.where + 'にだけ保存されます。'),
       stored ? 'album' : '',
       () => URL.revokeObjectURL(url)
     )
@@ -309,7 +312,7 @@ export function camera(ctx) {
     const shot = photo,
       candidate = structuredClone(s)
     const points = recordShot(candidate, shot.id, shot.area, shot.period, shot.subject)
-    const good = await ctx.save([], shot, candidate)
+    const good = await ctx.save({ photo: shot, candidate })
     shot.saving = false
     if (!good) return message('写真を保存できませんでした。空き容量を確認してください。')
     page = 0
@@ -322,6 +325,14 @@ export function camera(ctx) {
   }
   h.shareShot = async () => {
     if (!photo?.blob) return
+    if (ctx.store?.sharePhoto) {
+      try {
+        await ctx.store.sharePhoto(photo.blob)
+      } catch {
+        message('共有シートを開けませんでした。もう一度試してね。')
+      }
+      return
+    }
     const file = new File([photo.blob], 'mobby.jpg', { type: 'image/jpeg' })
     try {
       await navigator.share({ files: [file], title: 'モビーの街' })
@@ -433,7 +444,7 @@ export function camera(ctx) {
     if (!photo || photo.saving) return
     const candidate = structuredClone(s)
     candidate.album = candidate.album.filter(a => a.id !== photo.id)
-    if (await ctx.save([], { id: photo.id }, candidate)) {
+    if (await ctx.save({ photo: { id: photo.id }, candidate })) {
       photo = null
       h.album()
       message('写真を削除しました')

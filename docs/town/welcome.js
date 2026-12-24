@@ -1,3 +1,4 @@
+import { community, recruitment } from './edition.js'
 import { birthday } from './model.js'
 import { profile } from './residents.js'
 import { $, icon } from './ui.js'
@@ -37,7 +38,7 @@ export function firstWalk(s) {
 
 export function recommendation(s, force = false) {
   if (!force && s.noticed.dismissed) return null
-  if (s.arrivals.length) return plan('arrived', '会いにいく', 'friend', '診断のモビーが来たよ')
+  if (s.arrivals.length) return plan('arrived', '会いにいく', 'friend', community.arrived)
   const intro = firstWalk(s)
   if (
     intro &&
@@ -45,6 +46,9 @@ export function recommendation(s, force = false) {
   )
     return intro
   if (!force && (s.noticed.followed || (s.started === s.day && !s.tips?.skipIntro && !intro))) return null
+  const visitor = recruitment.visitor?.(s)
+  if (visitor && (force || visitor.id !== s.noticed.guest))
+    return first(...community.invitation(visitor))
   const guest = Object.keys(s.friends).find(id => birthday(s, id) && s.friends[id].birthday !== s.day)
   if (guest) return plan('find:' + guest, '誕生日をお祝いする', 'renai', profile(guest).name)
   if (s.garden.some(p => s.day - p.day >= 2)) return plan('plots', '畑で収穫する', 'seed')

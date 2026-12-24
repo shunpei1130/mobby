@@ -95,7 +95,7 @@ npm.cmd run town:demo
 | --- | --- |
 | `npm.cmd run town:build` | Three.js 0.180.0 の使用部分を esbuild でまとめ、ライセンスを残して `three.min.js` を生成 |
 | `npm.cmd run town:art` | ゲームの3Dモデル419点から一覧画像5枚と `sprites.js` を生成。起動時の静止画もPC・スマホ別に生成 |
-| `npm.cmd run town:test` | 18項目。自宅の引っ越しと保存、最初の案内、全96コードと既存の名前・画像・記念品、再診断、日付、通行判定、経済、破損記録など |
+| `npm.cmd run town:test` | 共通ファイルの依存関係、登録導線、自宅の引っ越しと保存、最初の案内、全96コードと既存の名前・画像・記念品、再診断、日付、通行判定、経済、破損記録など |
 | `npm.cmd run town:browser` | Chrome で初日の案内から翌日の手紙、自宅の模様替えと引っ越し、会話の画角と贈りもの、全10エリア、5つの診断の往復、季節行事、設定、保存障害、16通りの表示サイズなどを確認 |
 | `npm.cmd run town:check-demo` | 試遊用サーバーで5診断、学校の男女版、再診断を通しで確認 |
 | `npm.cmd run town:stage-demo` | スマホ試遊用の静的ファイルを新しい一時フォルダに書き出す。5診断の共通CSS、スクリプト、住民の画像などを検査。デプロイは行わない |
@@ -124,10 +124,38 @@ npm.cmd run town:demo
 - スマホ相当のタッチ操作、縦横、マウスとキーボード、WebGL停止、保存不可、容量不足、別タブからの更新、前の記録からの復元、共有結果の除外も確認しました。問い合わせ・登録・LINEの応答はテスト用で、本番システムに接続していません。
 - 既存の `validate:line-ai` は成功。`validate:gacha-line-delivery` はゲームと無関係の従来の検査が失敗します。提供終了表示のままの `gacha/index.html` に、検査が探す `PENDING_PACKAGE_STORAGE_KEY` がありません。ガチャ関連は今回の変更対象外です。
 
+## ゲームをWeb版とiOS版で一緒に更新する
+
+共通部分の編集先はこの `docs/town/` です。対象の一覧は [town-shared.json](../scripts/town-shared.json) にあります。変更するときは次の順で進めます。
+
+1. このリポジトリで移動、会話、家具、手紙、撮影などを編集します。共通ファイルを追加したら一覧にも入れます。
+2. `docs` で `npm run town:test` と `npm run town:browser` を実行します。
+3. 同じ親フォルダに `mobby` と `mobby-ios` がある場合、iOS側のルートで以下を実行します。場所が違う場合は `--web` にこのリポジトリのルートを指定します。WindowsのPowerShellでは `npm.cmd` も使えます。
+
+```sh
+npm run shared:sync -- --web ../mobby
+npm run shared:check -- --web ../mobby
+npm test
+npm run verify
+```
+
+4. Web側の変更と、iOS側の同梱ファイル・照合用ファイルをそれぞれ確認してコミットします。両方のコミットIDを記録しておくと、同じ版を再現できます。Macでのアプリ確認、Web公開、アプリ配布は別々に行います。
+
+### 変更する場所
+
+| 変更内容 | 編集先 |
+| --- | --- |
+| 3Dの広場、自宅、会話、持ち物、季節イベント、撮影 | 一覧にある共通JS・CSS・画像 |
+| 96人のセリフと記念品 | `keepsakes.js`。番号は服装、肖像、保存済みアイテムに対応するので並べ替えません |
+| 診断、結果連携、公式メニュー、下部のショートカット | Web専用の `passport.js`、`model.js`、`site.js`、`web.css`、`../index.html` |
+| 施設の役割、住民名、出会い方、保存先、起動と復帰 | 各版の `edition.js`、`roster.js`、`guide.js`、`model.js`、`store.js`、`runtime.js` |
+
+共通処理から各版の機能を呼ぶときは `edition.js`、`model.js`、`roster.js`、`runtime.js`、`site.js`、`store.js` のいずれかを通します。Web専用ファイルや外部サービスは共通側に読み込みません。街の保存データはそれぞれの環境に残ります。
+
 ### 保守の手がかり
 
 - `main.js` が読み込み、画面表示、入力と再読み込みをつなぎます。`world.js`、`map.js`、`life.js` はカメラ、通行、住民の行動と季節を扱います。`primitives.js`、`terrain.js`、`architecture.js`、`scenery.js`、`mobby.js`、`wardrobe.js`、`props.js`、`souvenir.js`、`wild.js` が3Dの造形を担当します。
-- 診断結果の対応は `guide.js`・`residents.js`、品物は `goods.js`、進行は `model.js` です。記念品の番号はセーブデータで使っているので、既存の並びを変える場合は保存データも移行します。画像を更新するときは `town:art` を実行します。
+- 診断結果の対応は `guide.js`・`roster.js`・`model.js`、品物は `goods.js`、進行は `state.js` です。記念品の番号はセーブデータで使っているので、既存の並びを変える場合は保存データも移行します。画像を更新するときは `town:art` を実行します。
 - `welcome.js` が次にできる遊びを1つ選びます。`chat.js` が会話、`framing.js` がふたりの位置とカメラ、`focus-pass.js` が背景のぼかしを担当します。自宅の表札と3D見本は `home.js`、配色と入力値の検査は `finishes.js` にあります。
 - 街の操作は `play.js`、`inventory.js`、`builder.js`、`activities.js`、`neighbors.js`、`festivals.js`、`camera.js` に分けています。公式サイトへの導線は `site.js` とトップの通常リンクです。
 - 診断側では、学校・夜職の各 `index.html`、メンヘラの `logic.js`、推し活の `app.js`、恋愛の `assets/loveDiagnosis-PO37z9df.js` から `MobbyTownPass` を呼びます。恋愛診断はリポジトリにある配信用JSを直接更新しています。別の元ソースから再ビルドするときは、回答時のID発行・やり直し時の破棄・登録成功後の完了記録を再適用し、診断の往復を再検証してください。

@@ -1,13 +1,14 @@
+import { plaza } from './edition.js'
 // A world unit is roughly half the height of Mobby. North is -z.
 export const houses = [
-  { id: 'school', name: '学校', path: '16school', x: 0, z: -6.62, a: 0 },
-  { id: 'love', name: 'メンヘラ', path: '16love', x: -5.13, z: -3.28, a: 0.45 },
-  { id: 'stan', name: '推し', path: '16stan', x: 5.13, z: -3.28, a: -0.45 },
-  { id: 'renai', name: '恋愛', path: '16renai', x: -5.14, z: 3.64, a: 0.52 },
-  { id: 'night', name: '夜職', path: '16night', x: 5.14, z: 3.64, a: -0.52 }
-].map(o => ({ ...o, type: 'diagnosis', r: 1.52 }))
+  { id: 'school', x: 0, z: -6.62, a: 0 },
+  { id: 'love', x: -5.13, z: -3.28, a: 0.45 },
+  { id: 'stan', x: 5.13, z: -3.28, a: -0.45 },
+  { id: 'renai', x: -5.14, z: 3.64, a: 0.52 },
+  { id: 'night', x: 5.14, z: 3.64, a: -0.52 }
+].map(o => ({ ...o, ...plaza.buildings[o.id], type: plaza.type, r: 1.52 }))
 export const places = {
-  plaza: '診断の広場',
+  plaza: plaza.name,
   garden: '花と果物の庭',
   market: 'こもれび商店街',
   woods: 'わた雲の森',
@@ -252,7 +253,7 @@ export function placementError(area, blocks, moving, player, points = 0) {
   if (r && player && distance(moving, player) < r + 0.49) return 'もびりんから少し離してね'
   const targets = routes(area, Infinity),
     all = [...blocks, moving]
-  const buildings = all.filter(b => b.type === 'diagnosis' || buildingNames[b.id])
+  const buildings = all.filter(b => b.type === plaza.type || buildingNames[b.id])
   const spawn = startPoint(area)
   if (r && distance(spawn, moving) < r + 0.5) return '街の入口をあけておこう'
   if (buildings.some(b => !walkable(area, all, entrance(b).x, entrance(b).z, 0.375)))

@@ -1,3 +1,4 @@
+import { plaza } from './edition.js'
 import { group, ring, bake, dispose, PI, TAU, sin, cos } from './primitives.js'
 import { prop, dyes } from './props.js'
 import {
@@ -225,8 +226,8 @@ export function builder(ctx) {
         menu([small('cancelMode', '戻る'), small('endPick', '一覧から選ぶ', 'home')]),
       {
         select(item) {
-          if (item.type === 'diagnosis') {
-            message('診断の家はずっとここにあるよ')
+          if (item.type === plaza.type) {
+            message(plaza.house + 'はずっとここにあるよ')
             return
           }
           if (item.type === 'furniture') h.move(item.uid)
@@ -277,7 +278,7 @@ export function builder(ctx) {
         (items.length
           ? tiles(items.map(id => itemTile(id, 'place:' + id, '× ' + s.bag[id])))
           : blank('工房で作った家具や、しまった建物がここに並びます。')) +
-        note('5軒の診断の家はいつもの場所にあります。木や噴水、お店はしまってから別の場所にも運べます。')
+        note('5軒の' + plaza.house + 'はいつもの場所にあります。木や噴水、お店はしまってから別の場所にも運べます。')
     )
   }
   h.layout = key => {

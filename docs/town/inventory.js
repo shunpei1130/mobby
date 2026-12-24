@@ -1,3 +1,4 @@
+import { community } from './edition.js'
 import {
   button,
   primary,
@@ -402,7 +403,7 @@ export function inventory(ctx) {
       '住民との記念品',
       ids.length
         ? goods(ids, 'keepsake', id => (s.bag[id] ? '持っている' : '街に飾っている'))
-        : blank('診断で出会った子や、親友になった子からの贈り物が並びます。'),
+        : blank(community.keepsakes),
       'collection'
     )
   }
