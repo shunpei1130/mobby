@@ -121,6 +121,24 @@ async function house() {
   assert.equal((await state()).layout.filter(o => o.id === 'home').length, 1)
   await page.locator('#pins .doorstep').tap()
   await wait(() => window.demo.area === 'room')
+  await click('leaveHome')
+  await wait(() => window.demo.area === 'plaza')
+  await click('map')
+  for (const [width,height] of [[390,844],[568,320],[320,568],[390,844]]) {
+    await page.setViewportSize({width,height})
+    await page.waitForTimeout(260)
+    const clear = await page.locator('.trail-dot').evaluate(dot => {
+      const a = dot.getBoundingClientRect(), frame = dot.parentElement.getBoundingClientRect()
+      const inside = a.left > frame.left && a.right < frame.right && a.top > frame.top && a.bottom < frame.bottom
+      return inside && [...document.querySelectorAll('.trail-pin span, .trail-pin svg')].every(el => {
+        const b = el.getBoundingClientRect()
+        return a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom
+      })
+    })
+    assert.ok(clear, 'Player marker covers a name or icon at ' + width)
+  }
+  await click('mapDoor:room')
+  await wait(() => window.demo.area === 'room')
   await click('homeStyle')
   await page.fill('#plate', '取り消し')
   await click('finishColor:5')

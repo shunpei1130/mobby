@@ -140,6 +140,38 @@ function townMap(s, w) {
     </div>`
 }
 
+// Keep the player's dot at the projected position whenever possible. Right
+// outside a front door it can land on a name. Use the closest free edge of
+// the actual label or icon, so long names and screen rotation work too.
+function locatePlayer(map, dot) {
+  const bounds = map.getBoundingClientRect()
+  if (!bounds.width) return
+  const scale = map.clientWidth / bounds.width
+  const pad = dot.offsetWidth / 2 + 3
+  const x = dot.offsetLeft, y = dot.offsetTop
+  const xs = [x], ys = [y]
+  const zones = [...map.querySelectorAll('.trail-pin span, .trail-pin svg')].map(el => {
+    const r = el.getBoundingClientRect()
+    const left = (r.left - bounds.left) * scale - pad, right = (r.right - bounds.left) * scale + pad
+    const top = (r.top - bounds.top) * scale - pad, bottom = (r.bottom - bounds.top) * scale + pad
+    xs.push(left, right)
+    ys.push(top, bottom)
+    return { left, right, top, bottom }
+  })
+  const maxX = map.clientWidth - pad, maxY = map.clientHeight - pad
+  let best = Infinity, dx = 0, dy = 0
+  for (const u of xs) for (const v of ys) {
+    const cost = (u - x) ** 2 + (v - y) ** 2
+    if (cost >= best || u < pad || u > maxX || v < pad || v > maxY) continue
+    if (zones.some(b => u > b.left && u < b.right && v > b.top && v < b.bottom)) continue
+    best = cost
+    dx = u - x
+    dy = v - y
+  }
+  // A transform keeps the original offset as the anchor on every resize.
+  dot.style.transform = `translate(${dx}px,${dy}px)`
+}
+
 export function activitiesUI(ctx) {
   const { handlers: h, world: w, state: s, show, route, changed, message, close, life } = ctx
   let current = null
@@ -179,6 +211,7 @@ export function activitiesUI(ctx) {
         w.area === area ? '<span class="tag good">現在地</span>' : ''
       )
     })
+    let observer
     show(
       '街の地図',
       townMap(s, w) + actions(
@@ -188,8 +221,20 @@ export function activitiesUI(ctx) {
       ) +
         deck(list) +
         (guided(s) && !ready(s, 180) ? button('progress', ctx.trailCard(), 'trail-link') : '') +
-        note('行きたい場所を選ぶと、すぐに移動できます。広場の案内板まで歩いても移動できます。')
+        note('行きたい場所を選ぶと、すぐに移動できます。広場の案内板まで歩いても移動できます。'),
+      'menu',
+      () => observer?.disconnect()
     )
+    const dot = $('.trail-map .trail-dot')
+    if (dot) {
+      const map = dot.parentElement
+      const fit = () => locatePlayer(map, dot)
+      if (typeof ResizeObserver === 'undefined') fit()
+      else {
+        observer = new ResizeObserver(fit)
+        observer.observe(map)
+      }
+    }
   }
   h.seek = id => {
     const area = spotFor(id)
