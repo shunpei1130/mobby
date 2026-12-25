@@ -205,3 +205,25 @@ export function compose(layers,codeOf,theme='') {
   }
   return parts
 }
+
+// Keep the face of a large foreground volume visible on a round body.
+// Use the centre and the inner ring of its silhouette, not the outer rim,
+// so the two volumes can still overlap naturally around the neck.
+export function frontRelief(p,d,parts,profile) {
+  let support=-Infinity
+  for(let j=0;j<profile.length;j++){
+    const a=parts[j]
+    if(a.length!==6||Math.min(a[3],a[4])<12||Math.abs(a[1]-p[1])>Math.min(a[3],p[3])*.82)continue
+    if(Math.abs(a[2]-p[2])>Math.max(a[4],p[4])*1.24)continue
+    const a0=p[5]*Math.PI/180,cos=Math.cos(a0),sin=Math.sin(a0)
+    for(const [u,v] of [[0,0],[.5,0],[-.5,0],[0,.55],[0,-.55],[-.42,.36],[.42,.36],[-.42,-.36],[.42,-.36]]){
+      const x=p[1]+u*p[3]*cos-v*p[4]*sin
+      const y=p[2]+v*p[4]*cos+u*p[3]*sin
+      const h=ovalFront(a,profile[j],x,y)
+      if(!Number.isFinite(h))continue
+      const f=ovalFront(p,d,x,y)
+      if(Number.isFinite(f))support=Math.max(support,d[0]+h-f+.68)
+    }
+  }
+  return support
+}

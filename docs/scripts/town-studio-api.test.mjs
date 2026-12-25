@@ -99,6 +99,21 @@ test('a charm on the ear follows a curved surface and the held piece stays visib
   assert.ok(validVolume(parts,prof))
 })
 
+test('a large body cannot protrude through the centre of a sloping face',()=>{
+  const parts=[
+    ['#FFF8F0',50,64.5,27.1,30.7,0],
+    ['#FFF1E6',50,69,23.5,25.3,0],
+    ['#FFF6EE',50,50,25.3,23.5,0]
+  ]
+  const d=fitDepth(parts,[[4.2,23,0,0,3,0],[5.6,19,0,0,2,0],[3.2,18.5,0,0,1,0]])
+  for(const [x,y] of [[50,50],[44,52],[57,50],[50,57],[50,62]]) {
+    const front=ovalFront(parts[2],d[2],x,y)
+    assert.ok(front>ovalFront(parts[0],d[0],x,y))
+    assert.ok(front>ovalFront(parts[1],d[1],x,y))
+  }
+  assert.ok(Math.abs(d[1][0]-d[2][0])<Math.min(d[1][1],d[2][1]))
+})
+
 test('the two editions share finished designs only after review, never ownership or prompts',async()=>{
   const {ask,calls}=harness(),owner=randomUUID(), stranger=randomUUID()
   const {drawing}=await ask({op:'sketch',message:'手のひらにのる子ぐま'})

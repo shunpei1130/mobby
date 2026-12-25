@@ -1,6 +1,6 @@
 // Small, typed generative assets. Only numbers, colours and short plain text
 // reach the game. There is no eval, model-authored SVG, remote mesh or image URL.
-import { compose, roles, seatTrim, decorationHeight } from './_town-composition.js'
+import { compose, roles, seatTrim, decorationHeight, frontRelief } from './_town-composition.js'
 import { getVercelOidcToken } from '@vercel/oidc'
 import { validDrawing, validVolume, validIssue } from '../town/maker-model.js'
 const string={ type:'string' }
@@ -132,8 +132,10 @@ export function fitDepth(parts,depth) {
       if(Number.isFinite(top))z=Math.max(z,top+t*.32)
     }
     const lean=base?7:big<6?8:14
-    result.push([clipped(z,-48,61),t,clipped(raw[2],-lean,lean),clipped(raw[3],-lean,lean),
-      ...raw.slice(4).map(n=>clipped(n,-17,17))].map(tenth))
+    const d=[clipped(z,-48,61),t,clipped(raw[2],-lean,lean),clipped(raw[3],-lean,lean),
+      ...raw.slice(4).map(n=>clipped(n,-17,17))].map(tenth)
+    if(base)d[0]=Math.max(d[0],Math.min(59,tenth(frontRelief(p,d,parts,result))))
+    result.push(d)
     // Match the tilt support depth the client will use for two symmetric pieces.
     const prev=parts[i-1]
     if(prev&&p.length===6&&prev.length===6&&p[0]===prev[0]&&Math.abs(p[1]-prev[1])>=4&&
