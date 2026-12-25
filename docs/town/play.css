@@ -428,7 +428,7 @@ body.loading #beacon {
   }
   .offer span {
     white-space: normal;
-    max-width: 110px;
+    max-width: min(124px, 24vw);
   }
   .offer i.badge,
   .offer i[data-icon] {
@@ -436,6 +436,7 @@ body.loading #beacon {
   }
   .offer strong {
     font-size: 13px;
+    text-wrap: balance;
   }
   .offer small {
     font-size: 10px;
@@ -454,7 +455,8 @@ body.loading #beacon {
     height: 20px;
   }
 }
-@media (max-height: 540px) and (orientation: landscape) {
+@media (max-height: 540px) and (orientation: landscape),
+  (max-width: 820px) and (max-height: 720px) and (orientation: landscape) {
   #hint {
     bottom: calc(var(--bottom) + 80px);
   }
@@ -463,14 +465,8 @@ body.loading #beacon {
   .offer small {
     display: none;
   }
-  .offer span {
-    max-width: 79px;
-  }
   .offer strong {
     font-size: 12px;
-  }
-  #hint {
-    bottom: calc(var(--bottom) + 80px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

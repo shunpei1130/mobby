@@ -8,6 +8,25 @@ const env = await environment()
 let active
 async function walk() {
   const { page, open, wait, click, snap, close, end, state, settled, run } = (active = await env.tab())
+  const checkLandscapeHint = async (width, height, title) => {
+    const portrait = page.viewportSize()
+    const label = page.locator('#hint .offer strong')
+    await label.waitFor({ state: 'visible' })
+    assert.equal(await label.textContent(), title)
+    await page.setViewportSize({ width, height })
+    await page.waitForFunction(w => innerWidth === w && matchMedia('(orientation: landscape)').matches, width)
+    // Use full-width kana, like the Japanese iPhone font, even on Windows with proportional Yu Gothic UI.
+    const font = await page.addStyleTag({ content: '#hint .offer strong { font-family: Meiryo, "Hiragino Sans", monospace }' })
+    const lines = await label.evaluate(el => Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)))
+    assert.equal(lines, 1, title + ' should fit on one line at ' + width + 'px')
+    const hint = await page.locator('#hint').boundingBox()
+    const dock = await page.locator('#dock').boundingBox()
+    assert.ok(hint.y + hint.height <= dock.y || hint.x + hint.width <= dock.x, 'Hint overlaps the shortcuts')
+    await page.locator('#hint .offer').tap({ trial: true })
+    await page.locator('#hint .dismiss').tap({ trial: true })
+    await font.evaluate(el => el.remove())
+    await page.setViewportSize(portrait)
+  }
   await page.clock.setFixedTime(new Date('2026-12-22T13:00:00+09:00'))
   await open()
   assert.equal(await page.locator('.tools button').count(), 2)
@@ -30,6 +49,8 @@ async function walk() {
   await snap('first-walk')
   await click('follow')
   await wait(() => window.townTest.state.bag.cotton === 2)
+  await checkLandscapeHint(568, 320, 'クッションを作る')
+  await checkLandscapeHint(720, 570, 'クッションを作る')
   await click('follow')
   await click('weave')
   await wait(() => window.townTest.edit?.name === 'building')
@@ -52,6 +73,7 @@ async function walk() {
   const guest = (await state()).activity.cushion.friend
   assert.equal((await state()).album[0].subject, guest)
   await close()
+  await checkLandscapeHint(667, 375, '話しかけてみる')
   await click('follow')
   await wait(() => window.townTest.edit?.lens?.progress === 1)
   await page.waitForTimeout(300)
