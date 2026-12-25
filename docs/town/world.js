@@ -6,13 +6,16 @@ import { T, group, PI, cos, sin, clamp, dispose, bake, ring } from './primitives
 import { mobby } from './mobby.js'
 import { twoShot } from './framing.js'
 import { focusPass } from './focus-pass.js'
+import { makerHouse } from './maker-houses.js'
+import { makerCounter, roomStand } from './maker-rooms.js'
+import { studioArea } from './maker-model.js'
 import { house } from './architecture.js'
 import { prop } from './props.js'
 import {
   houses,
   routes,
   startPoint,
-  buildingNames,
+  studioDoors, roomCounters, roomStands, doorLike,
   walkable,
   nearestFree,
   distance,
@@ -156,6 +159,13 @@ export function createWorld(canvas, actions = {}) {
     cancel()
     clearShot()
     area = id
+    if (studioArea(area)) {
+      lighting(1)
+      canvas.style.background = area==='press'
+        ? 'radial-gradient(ellipse at 49% 47%, #fff6eb 15%, #c9c1f8 62%, #9090df 100%)'
+        : 'radial-gradient(ellipse at 49% 47%, #fff9df 15%, #ffd595 59%, #fa9981 100%)'
+    }
+    clouds.visible = !studioArea(area)
     focusX = 0
     for (const obj of masked) occlude(obj, false)
     if (areaRoot) dispose(areaRoot)
@@ -178,6 +188,9 @@ export function createWorld(canvas, actions = {}) {
       items.push({ info: o, obj })
     }
     if (area === 'plaza') for (let h of houses) put(h, () => house(areaRoot, h.id))
+    if (area === 'plaza') for (const o of studioDoors) put(o, () => makerHouse(areaRoot, o.id))
+    if (area === 'room' && progress?.studio) for (const o of roomStands) put(o, () => roomStand(areaRoot, o.id, progress))
+    if (studioArea(area)) for (const o of roomCounters[area]) put(o, () => makerCounter(areaRoot, o.id))
     for (let o of layout.filter(b => b.area === area)) put(o, () => prop(areaRoot, o, season, home))
     for (let s of routes(area, points)) {
       if (!visibleInTown(progress, s)) continue
@@ -193,7 +206,7 @@ export function createWorld(canvas, actions = {}) {
     Object.assign(player, nearestFree(area, blocks, start) || start, { a: spawn?.a ?? 0 })
     target.set(player.x, 1.1, player.z)
     if (!spawn) {
-      zoom = want = area === 'plaza' ? 0 : 0.32
+      zoom = want = area === 'plaza' || studioArea(area) ? 0 : 0.32
       auto = true
     }
     renderer.shadowMap.needsUpdate = true
@@ -220,6 +233,7 @@ export function createWorld(canvas, actions = {}) {
       k = f * f * (3 - 2 * f)
     const overview = editing
       ? Math.max(25.4, 21.34 / ratio)
+      : studioArea(area) ? Math.max(12.4, 10.31 / ratio, height < 520 ? 15 : 0)
       : Math.max(
           19.18,
           16.92 / ratio,
@@ -227,7 +241,7 @@ export function createWorld(canvas, actions = {}) {
         ) + (height < 550 && ratio > 1 ? 2.9 : 0)
     const close = Math.max(5.53, 4.616 / ratio)
     view = overview + (close - overview) * k
-    let pitch = (((editing ? 55 : 47) - 23 * k) * PI) / 180
+    let pitch = (((editing ? 55 : studioArea(area) ? 36 + k*11 : 47) - 23 * k) * PI) / 180
     const front = clamp(k * 1.35)
     target.x += (player.x - target.x) * (1 - Math.exp(-dt * 8))
     target.z += (player.z - target.z) * (1 - Math.exp(-dt * 8))
@@ -271,7 +285,7 @@ export function createWorld(canvas, actions = {}) {
   }
   function goTo(to) {
     const isItem = !!to.type
-    const pos = to.type === plaza.type || buildingNames[to.id] ? entrance(to) : to
+    const pos = doorLike(to) ? entrance(to) : to
     const radius = pos !== to ? 0.52 : isItem ? (to.r || 0) + 1.15 : 0.36
     const route = pathfind(area, blocks, player, pos, radius)
     if (!route) {
@@ -487,7 +501,7 @@ export function createWorld(canvas, actions = {}) {
         dz > 0.7 &&
         dz < 7.7 &&
         Math.abs(dx) < info.r + 0.38 &&
-        (info.type === plaza.type || info.id === 'tree' || buildingNames[info.id])
+        (doorLike(info) || info.id === 'tree')
       occlude(obj, hide && !editing)
     }
     camera(dt)

@@ -5,6 +5,7 @@ import { neighbors } from './neighbors.js'
 import { activitiesUI } from './activities.js'
 import { builder } from './builder.js'
 import { camera } from './camera.js'
+import { makers } from './makers.js'
 import { housing } from './home.js'
 import { buildingSlots, stages } from './model.js'
 
@@ -65,6 +66,7 @@ export function play(ctx) {
   builder(ctx)
   camera(ctx)
   housing(ctx)
+  makers(ctx)
   h.progress = () => {
     if (guided(s)) {
       const unlocked = milestones.filter(([at]) => s.points >= at).reverse()

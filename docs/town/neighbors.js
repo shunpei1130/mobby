@@ -322,6 +322,7 @@ export function neighbors(ctx) {
       l.subject,
       wrap('paper', text(l.body), note(l.from + ' より')) +
         swatch +
+        (l.work && s.studio.works.some(v => v.id === l.work) ? actions(primary('work:' + l.work, '作品を見る', 'stan')) : '') +
         (l.gift
           ? wrap(
               'card',

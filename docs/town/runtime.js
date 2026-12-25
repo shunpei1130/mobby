@@ -22,3 +22,12 @@ export function bindRuntime(ctx, updateClock) {
     else resume()
   })
 }
+export async function studioRequest(data, signal) {
+  const response = await fetch('/api/town-studio', {
+    method: 'POST', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal
+  })
+  const value = await response.json()
+  if (!response.ok || !value || value.error) throw Object.assign(Error('studio'), { reason: value?.error })
+  return value
+}

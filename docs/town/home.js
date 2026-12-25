@@ -84,6 +84,8 @@ export function housing(ctx) {
           button('homeStyle', '表札と色を変える', 'action', 'craft')
         ) +
         deck(
+          row('realBox', '現実世界へBOX', icon('stan'), 'お気に入りをカードにして残す'),
+          row('displayWorks', 'かざり棚', icon('bag'), 'キーホルダーを飾る'),
           row('roomDecor', '部屋の模様替え', icon('bag'), '家具を飾る・移動する・しまう'),
           door
             ? row(

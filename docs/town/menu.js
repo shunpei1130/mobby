@@ -47,6 +47,7 @@ export function menu(ctx, { loading, editing, footer }) {
         suggestion() +
         button('progress', ctx.trailCard(), 'trail-link') +
         deck(
+          ready(s, 7) ? row('makerDoors', 'ものづくりの家', icon('stan'), 'キーホルダーと雑誌') : '',
           ready(s, 4) ? row('bag', 'もちもの', icon('bag'), '拾ったもの・作ったもの') : '',
           ready(s, 10) ? row('camera', '写真を撮る', icon('photo')) + row('album', 'アルバム', icon('book')) : '',
           unread ? row('mail', 'ポスト', icon('mail'), 'お手紙が' + unread + '通届いたよ') : ''
@@ -84,6 +85,7 @@ export function menu(ctx, { loading, editing, footer }) {
           )
         )
       ) +
+        row('makerDoors', 'ものづくりの家', icon('stan'), 'キーホルダー・市場棚・雑誌') +
         wrap(
           'utilities',
           tools.map(([cmd, label, img]) => button(cmd, icon(img) + '<span>' + label + '</span>', 'utility'))

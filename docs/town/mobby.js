@@ -168,7 +168,8 @@ function hat(p, kind, c, alt) {
     for (let d of [-1, 1]) ball(g, c, d * 0.146, 0.184, 0, 0.225, 0.089, 0.092).rotation.z = d * 0.56
   }
 }
-export function mobby(p, { id = 'hero', hatStyle, fur, accent, scarf, pose, detail = true, outfit } = {}) {
+import { charm } from './charms.js'
+export function mobby(p, { id = 'hero', hatStyle, fur, accent, scarf, pose, detail = true, outfit, pendant } = {}) {
   const hero = id === 'hero',
     hash = seeded(id),
     rng = random(hash),
@@ -296,6 +297,11 @@ export function mobby(p, { id = 'hero', hatStyle, fur, accent, scarf, pose, deta
   if (!hero && detail && !outfit)
     badge(body, swatches[(hash >>> 5) % 8], 'star', -0.665, -0.244, 0.435, 0.079)
   bake(body)
+  const held = hero && pendant ? charm(arms[1], pendant) : null
+  if (held) {
+    held.position.set(.162, -.152, .196)
+    held.scale.setScalar(.668)
+  }
   let phase = 0,
     t0 = rng() * 4,
     speed = 0
@@ -330,6 +336,12 @@ export function mobby(p, { id = 'hero', hatStyle, fur, accent, scarf, pose, deta
           sin(t * 2.9) * 0.047 +
           (i === 0 ? speech * 0.52 : 0) +
           (action === 'wave' && i === 0 ? 1.98 + 0.44 * sin(t * 10) : action === 'jump' ? 1.5 : 0))
+    }
+    if (held) {
+      const arm = arms[1]
+      arm.rotation.z += .737
+      arm.rotation.x -= .314
+      held.rotation.set(.15 - arm.rotation.x, .176 * sin(2.9*t), -arm.rotation.z + .155*step - .07*sin(3*t), 'ZXY')
     }
     shadow.scale.x = 2.46 - lift
   }

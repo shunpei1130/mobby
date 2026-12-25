@@ -1,4 +1,6 @@
 import { guided, awardMilestones, shopStages, permits } from './steps.js'
+import { blankStudio, validStudio } from './maker-model.js'
+import { openLots } from './lots.js'
 import { recruitment } from './edition.js'
 import { guides, characters, profile, favorite } from './residents.js'
 import { homeOptions } from './finishes.js'
@@ -35,6 +37,7 @@ export const uid = () =>
 export function fresh(layout = [], t = calendar()) {
   return {
     version: 1,
+    studio: blankStudio(),
     home: homeOptions(),
     started: t.day,
     day: t.day,
@@ -166,6 +169,10 @@ export function normalize(s) {
     invalid()
   if (!Object.entries(s.paving).every(([area, v]) => Object.hasOwn(places, area) && map(v))) invalid()
   if (!recruitment.valid(s)) invalid()
+  if (s.studio === undefined) {
+    openLots(s)
+    s.studio = blankStudio()
+  } else if (!validStudio(s.studio)) invalid()
   s.home = homeOptions(s.home)
   if (!map(s.tips)) s.tips = {}
   return s
@@ -175,7 +182,7 @@ export function note(s, text) {
   s.history.length = Math.min(s.history.length, 35)
   return text
 }
-function letter(s, subject, body, from = '雲の郵便局', gift) {
+export function letter(s, subject, body, from = '雲の郵便局', gift) {
   const mail = { id: uid(), subject, body, from, gift, read: false, day: s.day }
   s.letters.unshift(mail)
   return mail

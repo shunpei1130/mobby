@@ -3,14 +3,14 @@ import { random, seeded } from './random.js'
 const { PI, sin, cos } = Math,
   TAU = PI * 2
 const plazaTrees = [
-  [-7.95, -2.03, 1.17, 1],
-  [7.94, -2.13, 1.06, 3],
+  [-8.44, -1.68, 1.17, 1],
+  [8.44, -1.68, 1.06, 3],
   [-7.73, 3.89, 1.15, 0],
   [7.62, 4.01, 1.01, 2],
-  [-6.45, -6.43, 1.19, 0],
-  [6.44, -6.38, 1.25, 1],
-  [-4.94, -7.38, 1.14, 3],
-  [4.94, -7.38, 1.12, 2],
+  [-5.05, -7.63, 1.19, 0],
+  [5.05, -7.63, 1.25, 1],
+  [-4.75, 4.61, 1.14, 3],
+  [4.75, 4.61, 1.12, 2],
   [-1.57, -9.1, 0.97, 1],
   [2, -9.28, 1.29, 0],
   [-6.47, 6.07, 0.94, 1],
@@ -21,7 +21,7 @@ const plazaTrees = [
   [8.57, 1.48, 0.893, 0]
 ]
 export function startingTrees() {
-  const list = plazaTrees.map(([x, z, s, k]) => ['plaza', 'tree', x, z, 0, k, s])
+  const list = plazaTrees.map(([x, z, s, k]) => [z === 4.61 ? 'garden' : 'plaza', 'tree', x, z, 0, k, s])
   list.push(['garden', 'tree', 0.39, -5.39, 0, 0, 1.24])
   for (const area of ['garden', 'market', 'woods', 'beach', 'trip', 'lookout', 'stroll']) {
     const r = random(seeded(area))

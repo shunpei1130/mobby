@@ -77,6 +77,7 @@ const drops = {
     ['cotton', 2.03, -3.72]
   ]
 }
+import { workById } from './maker-model.js'
 export const lookFor = (s, who) => {
   if (who) {
     const p = profile(who),
@@ -93,6 +94,7 @@ export const lookFor = (s, who) => {
   }
   const hat = s.worn.hat
   return {
+    pendant: s.studio && workById(s, s.studio.carried),
     hatStyle: hat ? hats[index(hat)] : 'detective',
     accent: hat ? dyes[index(hat) % 8] : undefined,
     scarf: s.worn.wrap ? dyes[index(s.worn.wrap) % 8] : undefined

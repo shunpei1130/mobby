@@ -5,7 +5,8 @@ import { $, controls, icon, html, button, info } from './ui.js'
 import { site } from './site.js'
 import { session } from './session.js'
 import { calendar, buildingSlots } from './model.js'
-import { places, required, buildingNames } from './map.js'
+import { studioArea } from './maker-model.js'
+import { places, required, buildingNames, studioDoors, roomCounters } from './map.js'
 import { title } from './goods.js'
 
 import { sound } from './sound.js'
@@ -36,6 +37,8 @@ let skyTick,
 const testing = location.hostname === '127.0.0.1' && new URLSearchParams(location.search).get('qa') === '1'
 
 function description(o) {
+  if (o.type === 'studio') return o.name + 'へ'
+  if (o.type === 'stand' || o.type === 'counter') return o.name + 'を開く'
   if (o.type === plaza.type) return plaza.label(o)
   if (o.type === 'resident') return o.name + 'と話す'
   if (o.type === 'exit') return o.name + 'へ'
@@ -67,11 +70,12 @@ function resetPins() {
   pinList = []
   for (const { info: o } of w.items) {
     if (o.disabled) continue
-    const store = buildingNames[o.id]
+    const maker = ['studio', 'stand', 'counter'].includes(o.type)
+    const store = buildingNames[o.id] || (maker && o.name)
     if (!store && o.type !== 'exit' && o.type !== 'resident' && o.type !== 'fish' && o.type !== 'trail')
       continue
     const pin = document.createElement('div')
-    const y = store
+    const y = o.type === 'counter' ? 4.245 : o.type === 'stand' ? 2.36 : store
       ? ['sns', 'stall'].includes(o.id)
         ? 2.77
         : 4.073
@@ -87,7 +91,7 @@ function resetPins() {
     pin.innerHTML = button(
       cmd,
       html(o.type === 'fish' ? '釣り' : label),
-      o.id === 'home' ? 'pin doorstep' : 'pin'
+      o.id === 'home' ? 'pin doorstep' : maker ? 'pin maker-pin' : 'pin'
     )
     pinList.push({ o, pin, y })
     pins.append(pin)
@@ -115,7 +119,7 @@ function frame(near, time, dt) {
       locationTag.textContent = area === 'room' ? s.home.name : places[area]
       const follow =
         offer &&
-        area !== 'room' &&
+        area !== 'room' && !studioArea(area) &&
         ((wide && area === 'plaza') ||
           (offer.intro &&
             (!near ||
@@ -125,10 +129,10 @@ function frame(near, time, dt) {
               (near.type === 'resident' && s.activity.cushion) ||
               (near.type === 'furniture' && !buildingNames[near.id]))))
       homebar.hidden = area !== 'room' || moving || !!(near && !near.frontDoor)
-      target.hidden = moving || !near || !!follow || !homebar.hidden
+      target.hidden = studioArea(area) || moving || !near || !!follow || !homebar.hidden
       if (!target.hidden) target.querySelector('button').textContent = description(near)
       hint.hidden =
-        moving || !offer || !target.hidden || area === 'room' || (area !== 'plaza' && !offer.intro)
+        studioArea(area) || moving || !offer || !target.hidden || area === 'room' || (area !== 'plaza' && !offer.intro)
       viewState = str
       lastNear = near
     }
@@ -163,6 +167,7 @@ function frame(near, time, dt) {
         Math.abs(at.x - focus.x) < faceWidth * 1.03 + 31 && Math.abs(at.y - focus.y) < faceWidth * 1.39 + 12
       const hide =
         (area === 'plaza' && wide && o.id !== 'home') ||
+        (studioArea(area) && o.type === 'exit') ||
         (o === near && !target.hidden) ||
         (o.frontDoor && !homebar.hidden) ||
         visible.length >= (innerWidth < 650 ? 2 : 4) ||
@@ -220,6 +225,20 @@ function rebuild(area, focusNPC = null) {
     spawn = area ? null : { ...w.player }
   if (!area) area = w.area
   ctx.focusNPC = focusNPC
+  const shop = studioArea(area)
+  document.body.classList.toggle('inside-maker', shop)
+  let bar = $('#maker-bar')
+  if (!bar) {
+    bar = document.createElement('nav')
+    bar.id = 'maker-bar'
+    bar.setAttribute('aria-label', 'お店の中')
+    homebar.after(bar)
+  }
+  bar.hidden = !shop
+  const tools = { draw: 'craft', shelf: 'shop', editBook: 'book', read: 'bag' }
+  bar.innerHTML = !shop ? '' : roomCounters[area].map((o,i) => button('counter:' + o.id,
+    o.name, i ? 'action' : 'action primary', tools[o.id])).join('') +
+    button('makerExit', '外へ', 'action')
   w.lighting(area === 'stroll' ? 3 : t.period)
   w.setArea(area, s.layout, s.points, t.season, spawn, s.paving[area], s.home, s)
   skyTick = ctx.life.populate(ctx)
@@ -239,7 +258,11 @@ function go(area, focus = null) {
 function interact(o) {
   if (!ctx.ready || !o || o.disabled || !usable(ctx.state, o) || ctx.edit || ctx.dialog.open) return
   ctx.world.cancel()
-  if (o.type === plaza.type) ctx.route(plaza.command(o))
+  if (o.type === 'studio') ctx.route('makerDoor:' + o.id)
+  else if (o.type === 'counter') ctx.route('counter:' + o.id)
+  else if (o.type === 'stand') ctx.route(o.id === 'display' ? 'displayWorks' : 'realBox')
+  else if (o.type === 'exit' && studioArea(ctx.world.area)) ctx.route('makerExit')
+  else if (o.type === plaza.type) ctx.route(plaza.command(o))
   else if (o.frontDoor) ctx.route('leaveHome')
   else if (o.type === 'exit') go(o.id)
   else if (o.type === 'resident') ctx.route('talk:' + o.id)
@@ -303,6 +326,12 @@ async function start() {
   welcome(ctx)
   Object.assign(h, {
     overview: () => w.overview(),
+    makerExit: () => {
+      const door = studioDoors.find(o => o.id === w.area)
+      if (!door) return
+      go('plaza')
+      w.outsideHome(door)
+    },
     use: () => interact(ctx.near),
     target: i => {
       const chosen = pinList[i]?.o
@@ -327,6 +356,7 @@ async function start() {
     $('#notice').hidden = true
     $('#cover').hidden = true
     ctx.onFirstFrame?.()
+    ctx.receivePendant?.()
     if (testing) {
       window.demo = w
       window.townTest = ctx

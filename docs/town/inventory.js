@@ -95,6 +95,7 @@ export function inventory(ctx) {
         small('shop', 'お店', 'shop'),
         small('wardrobe', '着替え', 'dress')
       ) +
+        (s.studio?.works.length || s.studio?.pending ? row('myWorks', '作品と本棚', icon('book'), s.studio.works.length + '点・持ち歩く、飾る、読む') : '') +
         (ready(s, 27) ? tabs('bag', types, bagType) : '') +
         (list.length
           ? goods(list, 'item', id => (wearing(id) ? '着用中' : '× ' + quantity(id)))
@@ -191,17 +192,20 @@ export function inventory(ctx) {
       preview(thumb('cushion')) +
         text('ふわふわのクッションを作って、モビーにお昼寝してもらおう。') +
         info(stamp('空のわた 2つ', 'cloud'), stamp('虹の糸 1本', 'craft')) +
-        actions(primary('weave', '作って飾る', 'craft'), button('close', 'あとで')),
+        actions(primary('weave', '作って飾る', 'craft'), button('close', 'あとで')) +
+        (!ready(s, 13) && !s.studio.first ? actions(button('weave:studios', '作って、新しいお店を選ぶ', 'action', 'stan')) +
+          note('キーホルダーと雑誌。どちらかのお店が開くよ。') : ''),
       ''
     )
   }
-  h.weave = () => {
+  h.weave = next => {
     const made = craft(s, 'cushion')
     if (!made) return h.tourCraft()
     ctx.feedback?.('place')
     ctx.save()
     ctx.sound.reward()
-    h.tourPlace()
+    if (next === 'studios' && ready(s, 7)) h.makerDoors()
+    else h.tourPlace()
   }
   h.recipe = id => {
     if (!recipes[id]) return

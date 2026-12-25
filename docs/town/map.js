@@ -1,4 +1,5 @@
 import { plaza } from './edition.js'
+import { studioArea } from './maker-model.js'
 // A world unit is roughly half the height of Mobby. North is -z.
 export const houses = [
   { id: 'school', x: 0, z: -6.62, a: 0 },
@@ -9,6 +10,8 @@ export const houses = [
 ].map(o => ({ ...o, ...plaza.buildings[o.id], type: plaza.type, r: 1.52 }))
 export const places = {
   plaza: plaza.name,
+  atelier: 'キーホルダーハウス',
+  press: 'ブックハウス',
   garden: '花と果物の庭',
   market: 'こもれび商店街',
   woods: 'わた雲の森',
@@ -19,7 +22,26 @@ export const places = {
   stroll: '月明かりの小道',
   lookout: '空の見晴らし台'
 }
+export const studioDoors = ['atelier', 'press'].map((id, i) => ({
+  id, type: 'studio', name: places[id], x: i ? 2.1 : -2.1, z: -4.3, r: 1.34, a: i ? -.21 : .21
+}))
+export const roomStands = [
+  { id: 'realbox', type: 'stand', name: '現実世界へBOX', x: 3.35, z: 1.2, a: -.26, r: 1.08 },
+  { id: 'display', type: 'stand', name: 'かざり棚', x: -3.65, z: .58, a: .27, r: 1.09 }
+]
+const counters = (ids,labels) => ids.map((id,i) => ({
+  id, name:labels[i], type:'counter', x:i?2.6:-2.6, z:-.763, a:i?-.203:.203, r:1.344
+}))
+export const roomCounters = {
+  atelier: counters(['draw','shelf'], ['工房','市場棚']),
+  press: counters(['editBook','read'], ['編集机','本棚'])
+}
+const plazaDoors = [...houses, ...studioDoors]
+export const fixtures = area => area === 'plaza' ? plazaDoors : area === 'room' ? roomStands : roomCounters[area] || []
+export const doorLike = o => o.type === plaza.type || o.type === 'studio' || o.type === 'stand' || o.type === 'counter' || !!buildingNames[o.id]
 export const edges = {
+  atelier: [['plaza', 0, 4.77]],
+  press: [['plaza', 0, 4.77]],
   plaza: [
     ['garden', -8.64, 0],
     ['market', 8.64, 0],
@@ -49,13 +71,13 @@ export const routes = (area, points = 0) =>
     .filter(a => !a[3] || points >= a[3])
     .map(([id, x, z]) => ({ id, x, z, type: 'exit', name: places[id], r: 0 }))
 export const required = { loft: 30, stroll: 80, lookout: 180 }
-export const indoors = area => area === 'room' || area === 'loft'
+export const indoors = area => area === 'room' || area === 'loft' || studioArea(area)
 export const initialFurniture = [
   ['plaza', 'fountain', 0, -0.22],
   ['plaza', 'lamp', -2.51, 3.21],
   ['plaza', 'lamp', 2.51, 3.21, 2],
-  ['plaza', 'lamp', -2.48, -4.2],
-  ['plaza', 'lamp', 2.48, -4.2, 2],
+  ['plaza', 'lamp', -2.81, 0.94],
+  ['plaza', 'lamp', 2.81, 0.94, 2],
   ['plaza', 'bench', 3.215, -1.77],
   ['plaza', 'bench', -3.215, -1.77],
   ['plaza', 'flowers', -2.57, 4.38],
@@ -69,12 +91,12 @@ export const initialFurniture = [
   ['plaza', 'home', 3.53, 7.3, -0.573, 0, 0.86],
   ['plaza', 'hedge', -2.74, 5.49],
   ['plaza', 'hedge', 2.74, 5.49],
-  ['plaza', 'hedge', 2.81, -6.096],
-  ['plaza', 'hedge', -2.81, -6.096],
+  ['plaza', 'hedge', 5.85, 1.72],
+  ['plaza', 'hedge', -5.85, 1.72],
   ['plaza', 'fence', -4.31, 6.51, -0.28],
   ['garden', 'fence', -1.74, -5.26],
-  ['plaza', 'fence', -6.9, -4.86, 0.49],
-  ['plaza', 'fence', 6.9, -4.86, -0.49],
+  ['plaza', 'fence', -6.78, 1.58, 0.49],
+  ['plaza', 'fence', 6.78, 1.58, -0.49],
   ['garden', 'bench', -4.9, -3.6],
   ['market', 'library', -4.65, -3.75],
   ['market', 'app', 0, -6],
@@ -242,6 +264,7 @@ export function startPoint(area) {
   return { x: 0, z: area === 'plaza' ? 5.96 : indoors(area) ? 3.75 : 4.36 }
 }
 export function placementError(area, blocks, moving, player, points = 0) {
+  if (studioArea(area)) return '飾りつけは自分の家や広場で楽しもう'
   const { x, z, r } = moving,
     margin = Math.max(0.35, r)
   if (!inBounds(area, x, z, margin + 0.22)) return 'もう少し内側に置いてね'
@@ -253,7 +276,7 @@ export function placementError(area, blocks, moving, player, points = 0) {
   if (r && player && distance(moving, player) < r + 0.49) return 'もびりんから少し離してね'
   const targets = routes(area, Infinity),
     all = [...blocks, moving]
-  const buildings = all.filter(b => b.type === plaza.type || buildingNames[b.id])
+  const buildings = all.filter(doorLike)
   const spawn = startPoint(area)
   if (r && distance(spawn, moving) < r + 0.5) return '街の入口をあけておこう'
   if (buildings.some(b => !walkable(area, all, entrance(b).x, entrance(b).z, 0.375)))

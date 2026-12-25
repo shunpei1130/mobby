@@ -3,7 +3,7 @@ import { plaza } from './edition.js'
 import { group, ring, bake, dispose, PI, TAU, sin, cos } from './primitives.js'
 import { prop, dyes } from './props.js'
 import {
-  houses,
+  fixtures,
   places,
   buildingNames,
   placementError,
@@ -67,7 +67,8 @@ export function builder(ctx) {
       .filter(id => kind(id) === 'furniture')
       .reverse()
   function choose(id, prev, guided = false) {
-    const blocks = [...(w.area === 'plaza' ? houses : []), ...placedList().filter(o => o.uid !== prev?.uid)]
+    if (w.area === 'atelier' || w.area === 'press') return message('飾りつけは自分の家や広場で楽しもう')
+    const blocks = [...fixtures(w.area), ...placedList().filter(o => o.uid !== prev?.uid)]
     const draft = prev ? { ...prev } : placed(id, w.area, 0, 0)
     const error = () => placementError(w.area, blocks, draft, w.player, s.points)
     // Keep the napping guest in the foreground for the first photo. The player can still move it anywhere.
@@ -287,7 +288,7 @@ export function builder(ctx) {
     area = places[key] ? key : area
     const list = s.layout.filter(b => b.area === area)
     const exposed = Object.fromEntries(
-      Object.entries(places).filter(([k]) => (required[k] || 0) <= s.points && unlocked(s, k))
+      Object.entries(places).filter(([k]) => !['atelier', 'press'].includes(k) && (required[k] || 0) <= s.points && unlocked(s, k))
     )
     show(
       '置いたもの',

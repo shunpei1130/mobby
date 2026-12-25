@@ -18,6 +18,8 @@ import {
   lathe
 } from './primitives.js'
 import { flower } from './architecture.js'
+import { makerRoom } from './maker-rooms.js'
+import { studioArea } from './maker-model.js'
 import { indoors, streamX } from './map.js'
 import { interior, outdoors, doorway, dock } from './scenery.js'
 import { finishes, hex } from './finishes.js'
@@ -289,7 +291,8 @@ export function terrain(scene, area, season = 0, low = false, paving, period = 1
   base.rotation.x = -PI / 2
   base.receiveShadow = true
   if (room) {
-    interior(ground, area, season, period, home)
+    if (studioArea(area)) scene.userData.ambient = makerRoom(ground, area)
+    else interior(ground, area, season, period, home)
   } else {
     // The meadow and the scalloped edge are two independent surfaces.
     lathe(
