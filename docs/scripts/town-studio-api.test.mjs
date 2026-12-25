@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createStudio } from '../api/town-studio.js'
 import { generate, drawing, editIssue, fitDepth } from '../api/_town-art.js'
+import { ovalFront } from '../api/_town-composition.js'
 import { randomUUID } from 'node:crypto'
 import { fresh } from '../town/state.js'
 import { buyDesign, validVolume } from '../town/maker-model.js'
@@ -69,6 +70,33 @@ test('a custom illustration keeps its expression and its prop visible without re
   assert.ok(moon[2]-moon[4]>mouth[2]+mouth[4])
   const updated=drawing(['star #FFCC22 33 10 5 5 14'],{parts})
   assert.deepEqual(updated.slice(0,-1),parts)
+})
+
+test('a charm on the ear follows a curved surface and the held piece stays visible',()=>{
+  const before=drawing([
+  'back moon #FFDA73 66 65 20 18 -16','body oval #FFEEDD 50 67 24 20 0',
+  'ear oval #FFEEDD 38 27 9 22 -9','ear oval #FFEEDD 62 27 9 22 9',
+  'inner oval #FFCBD7 38 27 6 15 -9','inner oval #FFCBD7 62 27 6 15 9',
+  'head oval #FFF3E9 50 49 26 23 0','eye arc #421A0D 42 49 4 2 0',
+  'eye arc #421A0D 58 49 4 2 0','mouth arc #421A0D 50 54 3 1.6 0',
+  'cheek oval #F29CB2 36 55 4 2 0','cheek oval #F29CB2 64 55 4 2 0',
+  'paw oval #FFF2E4 40 64 10 8 0','paw oval #FFF2E4 60 64 10 8 0',
+  'foot oval #FFEEDD 40 84 9 7 0','foot oval #FFEEDD 60 84 9 7 0'
+],undefined,'三日月を抱っこして眠るうさぎ')
+  const parts=drawing(['star #FFB42B 68 4 4 4 -7'],{parts:before})
+  const volumes=parts.map((p,i)=>i<=1?[i*14,7,-14,2,9,6]:
+    i<=3?[18,3,-8,5,4,-7]:p[0]==='#FFB42B'?[-10,2.4,0,0,0,0]:[4,p[3]*.84,1,4,0,0])
+  const prof=fitDepth(parts,volumes)
+  const star=parts.at(-1),moon=parts.find(p=>p[0]==='#FFDA73')
+  assert.deepEqual(parts.slice(0,-1),before)
+  assert.ok(star[2]>4&&star[2]<16)
+  assert.equal(prof[0][0],prof[1][0])
+  assert.ok(parts.indexOf(moon)>parts.findIndex(p=>p[0]==='#FFF3E9'))
+  const ear=ovalFront(parts[1],prof[1],star[1],star[2])
+  const lining=ovalFront(parts[3],prof[3],star[1],star[2])
+  assert.ok(Number.isFinite(ear))
+  assert.ok(prof.at(-1)[0]+prof.at(-1)[1]>Math.max(ear,lining))
+  assert.ok(validVolume(parts,prof))
 })
 
 test('the two editions share finished designs only after review, never ownership or prompts',async()=>{

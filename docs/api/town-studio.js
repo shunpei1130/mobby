@@ -85,7 +85,7 @@ export function createStudio({db=studioStore(),ai=generate,secret}={}) {
     if(op==='volume'){
       const pic=sketch(body.drawing)
       if(!same(body.drawing.proof,mac('draft',pic)))throw problem('proof',403)
-      const k=prefix+'volume:'+mac('shape-v2',pic)
+      const k=prefix+'volume:'+mac('shape-v3',pic)
       return db.exclusive(k,async()=>{
         const prior=await db.get(k)
         if(prior)return prior
