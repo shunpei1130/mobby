@@ -56,6 +56,21 @@ test('a sketch stays editable, including arbitrary outlines and off-centre detai
   assert.throws(()=>fitDepth(parts,depth.slice(1)))
 })
 
+test('a custom illustration keeps its expression and its prop visible without repainting later edits',()=>{
+  const parts=drawing([
+    'body oval #FFEEDD 50 58 29 26 0','head oval #FFEEEE 50 44 27 25 0',
+    'ear oval #FFEEEE 37 29 11 22 -12','ear oval #FFEEEE 63 29 11 22 12',
+    'eye arc #401010 48 44 9 4 15','eye arc #401010 52 44 9 4 -15',
+    'mouth arc #622422 50 54 7 4 0','held moon #FFCC61 51 49 19 19 0'
+  ])
+  const [ear,,body,head,left,right,mouth,moon]=parts
+  assert.ok(ear[2]<head[2] && head[2]<body[2])
+  assert.ok(left[1]+left[3]<right[1]-right[3])
+  assert.ok(moon[2]-moon[4]>mouth[2]+mouth[4])
+  const updated=drawing(['star #FFCC22 33 10 5 5 14'],{parts})
+  assert.deepEqual(updated.slice(0,-1),parts)
+})
+
 test('the two editions share finished designs only after review, never ownership or prompts',async()=>{
   const {ask,calls}=harness(),owner=randomUUID(), stranger=randomUUID()
   const {drawing}=await ask({op:'sketch',message:'手のひらにのる子ぐま'})

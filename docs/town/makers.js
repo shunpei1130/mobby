@@ -138,9 +138,10 @@ export function makers(ctx) {
     const i=Number(arg)
     if(work?.kind!=='book'||!Number.isInteger(i)||!work.pages[i])return
     const p=work.pages[i],n=work.cover
-    const page=wrap('m-mag m-color'+n,
+    const art=i===0?n:i===1?12:[13,15,14,15,14,13][n]
+    const page=wrap('m-mag m-color'+n+' m-paper-'+i,
       wrap('m-mast','<b>MOBBY</b><span>'+html(work.title)+'</span>'),
-      wrap('m-mag-main',tag('0'+(i+1)),figure(n),'<h3>'+html(p.heading)+'</h3>','<p>'+html(p.text)+'</p>'),
+      wrap('m-mag-main',tag(['01　はじまり','02　発見','03　おまけ'][i]),figure(art),'<h3>'+html(p.heading)+'</h3>','<p>'+html(p.text)+'</p>'),
       wrap('m-colophon','<span>モビーの街　ブックハウス</span><b>'+(i+1)+' / 3</b>'))
     sheet(ctx,'雑誌を読む',page+
       actions(button(i?'readIssue:'+(i-1):'openWork:'+work.id,i?'前のページ':'表紙に戻る'),

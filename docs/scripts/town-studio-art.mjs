@@ -23,7 +23,7 @@ try {
     const n=416
     r.setSize(n*2,n*2)
     const sheet=document.createElement('canvas')
-    sheet.width=n*4;sheet.height=n*3
+    sheet.width=n*4;sheet.height=n*4
     const ctx=sheet.getContext('2d')
     const scene=new T.Scene()
     const light=new T.DirectionalLight(0xfff2db,1.91)
@@ -75,13 +75,61 @@ try {
       }
       bake(g)
     }
-    for(let i=0;i<12;i++){
+    // Page two is an investigation. Page three is a small experiment, a
+    // field trip or a letter home. Give the editor a different pose in each.
+    function editorial(g,i) {
+      const hero=mobby(g,{scarf:[0x68beb7,0xf28d7e,0xa298f6,0x87b955][i-12],
+        hatStyle:['detective','beret','leaf','flower'][i-12]})
+      hero.root.rotation.y=i===12?-.196:.176
+      hero.animate(1.88,.01,false,i%2?'wave':'listen')
+      if(i===12){
+        const glass=group(g,-.66,1.288,1.056)
+        glass.rotation.z=-.545
+        ring(glass,0x975636,0,0,0,.481,.071,false,34)
+        ring(glass,gold,0,0,.056,.477,.043,false,40)
+        cylinder(glass,0x8b5735,0,-.887,0,.104,.74,.092,14)
+        cylinder(glass,gold,0,-.609,0,.118,.205,.121,14)
+        for(let j=0;j<5;j++)ball(glass,ivory,-.304+j*.041,.174+j*.038,.094,.044)
+        for(const x of [1.062,1.44])badge(g,gold,'star',x,x+.476,.122,x<1.1?.203:.128)
+      }else if(i===13){
+        const p=group(g,0,.28,.947)
+        p.rotation.x=-.581
+        box(p,0x51b3a8,0,0,0,1.586,1.051,.149,.07)
+        box(p,ivory,0,.014,.065,1.461,.946,.071,.033)
+        for(let x=-3;x<=3;x++)ring(p,0xad7341,x*.181,.469,.08,.089,.023,true)
+        for(let j=0;j<3;j++)box(p,0xcb9898,-.123,.166-.153*j,.112,.779,.049,.019)
+        const pen=group(g,.854,.649,1.06)
+        pen.rotation.z=-.502
+        cylinder(pen,gold,0,0,0,.103,1.367,.1)
+        cylinder(pen,0xeb947f,0,.73,0,.104,.171,.103)
+        cylinder(pen,ivory,0,-.803,0,.015,.26,.105)
+        badge(g,0xf48484,'heart',-1.133,1.75,.067,.245)
+      }else if(i===14){
+        const letter=charm(g,foundingShelf[20],true)
+        letter.position.set(.226,1.546,.976)
+        letter.scale.setScalar(1.18)
+        letter.rotation.z=-.18
+        for(const d of [-1,1])for(let j=0;j<3;j++)
+          badge(g,j===0?0xf59290:gold,j===0?'heart':'star',d*(1.25-.12*j),.65+j*.77,0,.19-j*.014)
+      }else {
+        const cup=group(g,-.568,.42,.936)
+        cylinder(cup,0xe37e7e,0,0,0,.319,.711,.551,24)
+        cylinder(cup,0x936349,0,.358,0,.473,.015,.49,24)
+        ring(cup,ivory,0,.364,0,.501,.041,true,26)
+        ring(cup,0xed8e84,-.486,.022,0,.226,.073)
+        badge(cup,ivory,'heart',0,.044,.483,.147)
+        for(const d of [-1,1])flower(g,1.161*d,.358,.817,0xff9e89,.356)
+      }
+      bake(g)
+    }
+    for(let i=0;i<16;i++){
       const g=group(scene)
       if(i<6) cover(g,i)
       if(i===6||i===7) makerHouse(g,i===6?'atelier':'press')
       if(i===8) roomStand(g,'realbox',{studio:{works:[],boxed:[]}})
       if(i===9) makerCounter(g,'shelf')
-      if(i>=10) {
+      if(i>=12) editorial(g,i)
+      else if(i>=10) {
         const books=i===11
         mobby(g,{id:books?'quill':'button',hatStyle:books?'beret':'flower',fur:books?0x91cee3:0xffb38c,accent:books?0x544c75:0xf67c74,scarf:books?gold:0x44ada2})
       }
@@ -96,7 +144,7 @@ try {
       })
       const center=b.getCenter(new T.Vector3()), dims=b.getSize(new T.Vector3())
       cam.zoom=4/(Math.max(dims.x,dims.y,dims.z)*1.15)
-      cam.position.copy(center).add(new T.Vector3(i<6?0:2.23,i<6?2.9:5.758,13))
+      cam.position.copy(center).add(new T.Vector3(i<6||i>=12?0:2.23,i<6||i>=12?2.9:5.758,13))
       cam.lookAt(center)
       cam.updateProjectionMatrix()
       r.render(scene,cam)

@@ -37,7 +37,7 @@ body.inside-maker #maker-bar {border-color:#fffaf2}
 .m-page button {overflow-wrap:anywhere}
 .m-center,.m-front,.m-intro {display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 .m-figure {display:block;flex:none;aspect-ratio:1;object-fit:contain;width:80px;
-  background:url('/town/studio.webp') var(--sx) var(--sy)/400% 300% no-repeat;filter:drop-shadow(0 4px 2px #8c563220)}
+  background:url('/town/studio.webp') var(--sx) var(--sy)/400% 400% no-repeat;filter:drop-shadow(0 4px 2px #8c563220)}
 .m-lede,.m-door {display:flex;align-items:center;gap:11px}
 .m-lede .m-figure {width:74px;align-self:flex-end}
 .m-intro {text-align:left;align-items:flex-start;gap:3px;line-height:1.5;min-width:0}
@@ -169,7 +169,21 @@ body.inside-maker #maker-bar {border-color:#fffaf2}
 .m-mast b {font-size:20px}
 .m-mast span {font-size:12px;text-align:right;line-height:1.45}
 .m-mag-main {padding:16px 0;display:flow-root}
-.m-mag-main .m-tag {color:var(--dark);background:var(--page)}
+.m-mag-main .m-tag {color:var(--dark);background:var(--page);padding-inline:10px}
+.m-mag.m-paper-1 .m-figure {float:left;transform:rotate(-5deg);margin:5px 13px 8px -6px}
+.m-mag.m-paper-2 .m-figure {transform:rotate(0deg)}
+.m-mag:before {
+  content:'';position:absolute;right:12px;top:0;width:15px;height:22px;
+  background:linear-gradient(90deg,#b34137,#ff8c72 36%,#ff766c 94%);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 77%,0 100%);z-index:1
+}
+.m-mag .m-mast span {padding-right:17px}
+@media (max-height:648px) {
+  body.inside-maker #location {top:calc(var(--top) + 63px);font-size:12px;padding:5px 10px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  body.inside-maker #location {top:calc(var(--top) + 8px)}
+}
 .m-mag-main .m-figure {width:34%;float:right;margin:3px 0 11px 10px;transform:rotate(4deg)}
 #body .m-mag-main h3 {margin:7px 0 13px;font-size:21px;font-weight:900;color:var(--dark);line-height:1.42}
 #body .m-mag-main p {font-size:16.5px;line-height:2;color:#453932;font-weight:600;letter-spacing:.025em;text-align:justify}

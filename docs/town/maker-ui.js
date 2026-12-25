@@ -2,7 +2,7 @@ import { html, button, icon, wrap } from './ui.js'
 import { studioRequest } from './runtime.js'
 import { drawSketch, showTurntable } from './charms.js'
 
-export const figure=i=>'<i aria-hidden="true" class="m-figure" style="--sx:'+((i%4)*100/3)+'%;--sy:'+(Math.floor(i/4)*50)+'%"></i>'
+export const figure=i=>'<i aria-hidden="true" class="m-figure" style="--sx:'+((i%4)*100/3)+'%;--sy:'+(Math.floor(i/4)*100/3)+'%"></i>'
 export function cover(book,mini=false) {
   const n=book.cover
   return wrap('m-cover m-color'+n+(mini?' mini':''),
