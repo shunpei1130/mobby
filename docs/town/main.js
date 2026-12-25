@@ -124,6 +124,7 @@ function frame(near, time, dt) {
           (offer.intro &&
             (!near ||
               near.type === 'drop' ||
+              near.type === 'studio' ||
               near.id === 'cushion' ||
               near.id === 'home' ||
               (near.type === 'resident' && s.activity.cushion) ||

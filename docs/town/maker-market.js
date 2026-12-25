@@ -98,9 +98,9 @@ export function makerMarket(ctx) {
     sheet(ctx,pub?'出品を取り下げる？':'みんなの棚に出す？',
       figureHead(9,v.title,pub?'新しく買える人はいなくなるよ。':'ほかの街で24コインで買えるよ。')+
       (pub?text('あなたの手元と、これまでに購入した人の作品は残るよ。'):
-        text('AIの審査を通った作品の名前、立体データと匿名の作者番号を公開します。会話や街の情報は載りません。')+
+        text('作品の名前と立体データをVercel経由でOpenAIに送って審査します。審査を通ると、作品と匿名の作者番号が公開されます。会話や街の情報は載りません。')+
         note('作品は手元に残り、何人でも1人1個ずつ買えます。作者にコインやお金は届きません。同じ端末で出品を取り下げられます。'))+
-      actions(primary('commitListing:'+id,pub?'取り下げる':'審査して公開する','shop'),button('work:'+id,'やめる')),
+      actions(primary('commitListing:'+id,pub?'取り下げる':'同意して審査・公開','shop'),button('work:'+id,'やめる')),
       'work:'+id,{clean:leave})
     current='offer:'+id
   }

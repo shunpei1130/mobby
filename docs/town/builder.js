@@ -328,6 +328,7 @@ export function builder(ctx) {
     if (ok) changed(ok, 'build')
   }
   h.tourPlace = () => {
+    if (s.bag.cushion && ['atelier','press'].includes(w.area)) ctx.go('plaza')
     if (s.bag.cushion) choose('cushion', null, true)
   }
   h.morePlacement = () => {

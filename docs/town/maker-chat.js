@@ -32,6 +32,7 @@ export function makerChat(ctx) {
   const {state:s,handlers:h,world:w,message}=ctx
   let editing='',recording='',job=false,current='',firstError=''
   const sent=new Map(),errors={},memory={}
+  let consent=null, approved=false
   const render=key=>{
     if(!opens(s,key)||w.area!==key)return
     if(key==='atelier'&&s.studio.pending)return h.makerJob()
@@ -78,6 +79,27 @@ export function makerChat(ctx) {
   }
   h.idea=i=>{if(samples[i])fill(samples[i].title+'を、私だけのデザインで描いて')}
   h.suggest=i=>{if(editing)fill((draftOf(s,editing).chips||topics[editing])[i])}
+  // Consent is scoped to this run. Never transfer it to another device in a save.
+  function askFirst(key,action) {
+    if(approved)return false
+    const request={key,action}
+    sheet(ctx,'AIと一緒に作る？',
+      figureHead(key==='press'?11:10,host(key)+'より','好きなものだけ、教えてね。名前や連絡先は書かないでね。')+
+      text('作品を作るために、今開いている机での直近の会話や下絵を、Vercelを通じてOpenAIの生成AIに送ります。')+
+      note('このあと2軒で制作するときに使います。街の写真や表札は送りません。送信せずにお店の作品を買ったり、持っている雑誌を読んだりできます。')+
+      actions(primary('agreeMaker','同意して送る'),button('makerChat:'+key,'送らずに戻る'))+
+      note('許可は今回の起動中だけ有効です。3Dの仕上げを頼んだ場合は、次の起動時にも続きから受け取れます。'),
+      'makerChat:'+key,{clean:()=>{consent=null}})
+    consent=request
+    return true
+  }
+  h.agreeMaker=()=>{
+    if(!consent||consent.key!==w.area||!ctx.dialog.open)return
+    const {key,action}=consent
+    approved=true
+    render(key)
+    return h[action]()
+  }
   h.makerPrivacy=()=>{
     const key=editing||w.area
     sheet(ctx,'AIと保存について',
@@ -85,8 +107,9 @@ export function makerChat(ctx) {
       text('名前・住所・連絡先などは書かないでね。AIの答えには間違いがあることがあります。')+
       text('下書きと作品は街に保存します。完成品を市場棚に出すには、別の操作と審査が必要です。')+
       note('中断に備え、3Dの仕上がりをサーバーに最長1日、一時保存します。制作途中の会話は「最初から」で消せます。')+
-      actions(primary('makerChat:'+key,'机に戻る')), 'makerChat:'+key)
+      actions(primary('makerChat:'+key,'机に戻る'),approved?button('withdrawMaker','送信の許可を取り消す'):''), 'makerChat:'+key)
   }
+  h.withdrawMaker=()=>{approved=false;render(w.area)}
   h.startAgain=()=>{
     const key=editing
     if(!key||sent.has(key))return
@@ -108,6 +131,7 @@ export function makerChat(ctx) {
     const content=ctx.body.querySelector('#studio-input')?.value.trim().slice(0,180)
     if(!content){message('好きな言葉を選ぶか、ひとこと書いてね。');return}
     memory[key]=content
+    if(askFirst(key,'sayMaker'))return
     const d=draftOf(s,key),book=key==='press'
     sent.set(key,book?'お話を聞いているよ':'色を重ねているよ')
     errors[key]=''
@@ -133,7 +157,7 @@ export function makerChat(ctx) {
   }
   h.getIssue=async()=>{
     const key='press',d=draftOf(s,key)
-    if(editing!==key||!d.proposal||sent.has(key))return
+    if(editing!==key||!d.proposal||sent.has(key)||askFirst(key,'getIssue'))return
     try{capacity(s)}catch(e){message(failText(e));return}
     sent.set(key,'モビーと誌面を仕立てているよ')
     render(key)
@@ -161,7 +185,7 @@ export function makerChat(ctx) {
   }
   h.makeVolume=async()=>{
     const d=draftOf(s,'atelier')
-    if(editing!=='atelier'||!d.drawing||sent.has('atelier')||s.studio.pending)return
+    if(editing!=='atelier'||!d.drawing||sent.has('atelier')||s.studio.pending||askFirst('atelier','makeVolume'))return
     try{
       capacity(s)
       const pending={...d.drawing,id:uid()}
