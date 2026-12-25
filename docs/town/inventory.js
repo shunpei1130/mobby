@@ -1,6 +1,7 @@
 import { ready, knownRecipe, unlocked, permits } from './steps.js'
 import { community } from './edition.js'
 import {
+  icon,
   button,
   primary,
   small,

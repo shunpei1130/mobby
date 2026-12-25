@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, calendar, normalize, found, craft, commitLayout, placed, recordShot } from '../town/model.js'
+import { inventory } from '../town/inventory.js'
 import { startLayout } from '../town/layout.js'
 import { beginJourney, permits, visibleInTown } from '../town/steps.js'
 import { opens, studios, chooseStudio, addWork, buyDesign, arrangeWork, validStudio, validVolume, validCharm } from '../town/maker-model.js'
@@ -149,4 +150,23 @@ test('a migrated plaza leaves player furniture in a former lamp’s destination 
   assert.deepEqual(t.layout.find(o=>o.uid===cushion.uid),cushion)
   assert.ok(Math.hypot(movedLamp.x-cushion.x,movedLamp.z-cushion.z)>movedLamp.r+cushion.r)
   assert.equal(clearDistrict('plaza',fixtures('plaza').concat(t.layout.filter(o=>o.area==='plaza'))),true)
+})
+
+test('the bag links to the bookshelf for pending and finished works after a reload',()=>{
+  const s=start()
+  const bag=()=>{
+    const handlers={}
+    let body
+    inventory({state:resume(s),handlers,show:(_,content)=>{body=content}})
+    handlers.bag()
+    return body
+  }
+  const link=/data-cmd="myWorks"/
+  assert.doesNotMatch(bag(),link)
+  const {parts,title}=sample('draft')
+  s.studio.pending={id:'job1',parts,title,proof:'f'.repeat(64)}
+  assert.match(bag(),link)
+  s.studio.pending=null
+  assert.ok(addWork(s,issue))
+  assert.match(bag(),link)
 })
