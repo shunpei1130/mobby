@@ -23,9 +23,21 @@ export function validVolume(parts, depth) {
       finite(d[1], .1, 56) && d.slice(2, 4).every(v => finite(v, -90, 90)) &&
       d.slice(4).every(v => finite(v, -70, 70)))
 }
+const record = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const signed = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)
+const draftPicture = v => record(v) && short(v.title, 38) && signed(v.proof) && validDrawing(v.parts)
+const pitch = v => record(v) && short(v.title, 42) && short(v.kicker, 36) &&
+  Number.isInteger(v.cover) && finite(v.cover, 0, 5)
+export function validDraft(key, d) {
+  if (!studioArea(key) || !record(d) || !Array.isArray(d.history) || d.history.length > 12 ||
+      !d.history.every(t => record(t) && ['me', 'host'].includes(t.role) && short(t.text, 180)) ||
+      !Array.isArray(d.chips) || d.chips.length > 4 || !d.chips.every(t => short(t, 32))) return false
+  if (key === 'press') return !d.drawing && (!d.proposal || (pitch(d.proposal) && signed(d.proposal.proof)))
+  return !d.proposal && (!d.drawing || draftPicture(d.drawing))
+}
 export function validIssue(v) {
-  return !!v && short(v.title, 42) && short(v.kicker, 36) && finite(v.cover, 0, 5) && Number.isInteger(v.cover) &&
-    Array.isArray(v.pages) && v.pages.length === 3 && v.pages.every(p => short(p.heading, 32) && short(p.text, 185))
+  return pitch(v) && Array.isArray(v.pages) && v.pages.length === 3 &&
+    v.pages.every(p => record(p) && short(p.heading, 32) && short(p.text, 185))
 }
 export function validCharm(c) {
   return c && short(c.title, 38) && validVolume(c.parts, c.depth)
@@ -38,8 +50,10 @@ export function blankStudio() {
 }
 export function validStudio(c) {
   if (!c || (c.first !== '' && !studioArea(c.first)) || !Array.isArray(c.works) ||
-      c.works.length > RECORD_LIMIT || !c.drafts || typeof c.drafts !== 'object' ||
-      !Array.isArray(c.blocked) || !Array.isArray(c.hidden) || !c.published ||
+      c.works.length > RECORD_LIMIT || !record(c.drafts) || !record(c.published) ||
+      !Object.entries(c.drafts).every(([key, d]) => validDraft(key, d)) ||
+      (c.owner != null && !(typeof c.owner === 'string' && /^[0-9a-f-]{32,36}$/i.test(c.owner))) ||
+      !Array.isArray(c.blocked) || !Array.isArray(c.hidden) ||
       !c.blocked.every(validId) || !c.hidden.every(validId)) return false
   const ids = new Set(), charms = new Set(), own = new Set()
   for (const work of c.works) {
@@ -51,7 +65,9 @@ export function validStudio(c) {
     if (work.source !== 'market') own.add(work.id)
     ids.add(work.id)
   }
-  if (c.pending && (!validId(c.pending.id) || !short(c.pending.title, 38) || !validDrawing(c.pending.parts))) return false
+  if (c.pending && (!validId(c.pending.id) || ids.has(c.pending.id) || !draftPicture(c.pending))) return false
+  if (!Object.entries(c.published).every(([id, listing]) =>
+    c.owner && charms.has(id) && own.has(id) && typeof listing === 'string' && /^[a-f0-9]{28}$/.test(listing))) return false
   return flag(c.boxed, own) && flag(c.display, charms) && c.display.length <= DISPLAY_SLOTS &&
     (!c.carried || (charms.has(c.carried) && !c.display.includes(c.carried)))
 }

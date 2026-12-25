@@ -93,6 +93,8 @@ test('the two editions share finished designs only after review, never ownership
   assert.deepEqual(Object.keys(item).sort(),['author','depth','id','parts','price','title'])
   assert.notEqual(item.author,owner)
   assert.equal(item.price,24)
+  assert.deepEqual(await ask({op:'available',id},'two'),{available:true})
+  await assert.rejects(ask({op:'available',id:'invalid'},'two'),{code:'invalid'})
   const a=fresh(), b=fresh()
   for(const town of [a,b]){
     const coins=town.coins
@@ -102,6 +104,7 @@ test('the two editions share finished designs only after review, never ownership
   }
   await assert.rejects(ask({op:'remove',id,owner:stranger},'two'),{code:'owner'})
   await ask({op:'remove',id,owner})
+  assert.deepEqual(await ask({op:'available',id},'two'),{available:false})
   assert.deepEqual(await ask({op:'list'}),{items:[]})
   assert.equal(b.studio.works.length,1)
   await ask({op:'publish',owner,work})

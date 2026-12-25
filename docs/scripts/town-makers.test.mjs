@@ -115,3 +115,38 @@ test('non-finite geometry, commands and unbounded outlines never reach the rende
   assert.equal(validVolume(parts,depth.slice(1)),false)
   assert.equal(validVolume([['#abcdef',1,2,3,4,5,...Array(66).fill(1)]],[[0,1,2,3,4,5]]),false)
 })
+
+test('persisted drawings, dialogs, pending jobs and listings are checked before use',()=>{
+  const s=start(),item=sample('example'),c=s.studio
+  const pic={parts:item.parts,title:item.title,proof:'f'.repeat(64)}
+  const history=[{role:'me',text:'かもめ'},{role:'host',text:'好きな色は？'}]
+  c.drafts.atelier={history,chips:['青'],drawing:pic}
+  c.pending={...pic,id:'job1'}
+  assert.equal(validStudio(c),true)
+  assert.deepEqual(resume(s).studio.pending,c.pending)
+  assert.equal(validStudio({...c,pending:{...c.pending,proof:''}}),false)
+  assert.equal(validStudio({...c,drafts:{press:{history:[null],chips:[]}}}),false)
+  assert.equal(validStudio({...c,drafts:{atelier:{history,chips:[],drawing:{...pic,parts:[[]]}}}}),false)
+  assert.equal(validStudio({...c,drafts:{press:{history,chips:[],proposal:pic}}}),false)
+  assert.equal(validStudio({...c,works:[{...issue,pages:[null,null,null]}]}),false)
+  assert.equal(validStudio({...c,published:{missing:'0'.repeat(28)}}),false)
+  assert.ok(addWork(s,item))
+  assert.equal(validStudio({...c,pending:{...c.pending,id:item.id}}),false)
+  c.owner='a'.repeat(32)
+  c.published[item.id]='b'.repeat(28)
+  assert.equal(validStudio(c),true)
+})
+
+test('a migrated plaza leaves player furniture in a former lamp’s destination alone',()=>{
+  const s=start()
+  delete s.studio
+  const lamp=s.layout.find(o=>o.id==='lamp'&&o.area==='plaza'&&o.x<0&&o.z===.94)
+  const cushion={...placed('cushion','plaza',lamp.x,lamp.z),uid:'myCushion'}
+  s.layout.push(cushion)
+  Object.assign(lamp,{x:-2.48,z:-4.2})
+  const t=resume(s)
+  const movedLamp=t.layout.find(o=>o.uid===lamp.uid)
+  assert.deepEqual(t.layout.find(o=>o.uid===cushion.uid),cushion)
+  assert.ok(Math.hypot(movedLamp.x-cushion.x,movedLamp.z-cushion.z)>movedLamp.r+cushion.r)
+  assert.equal(clearDistrict('plaza',fixtures('plaza').concat(t.layout.filter(o=>o.area==='plaza'))),true)
+})

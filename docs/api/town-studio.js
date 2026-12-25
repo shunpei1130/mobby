@@ -40,10 +40,14 @@ export function createStudio({db=studioStore(),ai=generate,secret}={}) {
   }
   return async (body,addr) => {
     const {op}=body
-    check(['sketch','volume','interview','issue','list','publish','remove','report'].includes(op))
+    check(['sketch','volume','interview','issue','list','available','publish','remove','report'].includes(op))
     const ip=mac('quota',addr).slice(0,24)
     await quota(db,'minute:'+ip,35,60)
     if(op==='list') return {items:await db.items()}
+    if(op==='available') {
+      check(typeof body.id==='string' && listing.test(body.id))
+      return {available:!!(await db.item(body.id))}
+    }
     if(op==='remove'||op==='report') {
       check(typeof body.id==='string' && listing.test(body.id))
       const item=await db.item(body.id)

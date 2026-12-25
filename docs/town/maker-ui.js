@@ -66,7 +66,7 @@ export async function request(payload) {
 // Only include the edited fields in requests. Commit a candidate after a successful
 // save, so an interrupted purchase cannot leave missing coins or a duplicate item.
 export async function change(ctx,fn) {
-  if (ctx.committing) await ctx.committing
+  while (ctx.committing) await ctx.committing
   if (ctx.temporary) throw Object.assign(Error('save'),{reason:'save'})
   const next=structuredClone(ctx.state)
   if(fn(next)===false)return false

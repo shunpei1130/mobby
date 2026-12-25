@@ -1,4 +1,4 @@
-import { addWork, opens, validDrawing, validVolume, validIssue, RECORD_LIMIT, workById } from './maker-model.js'
+import { addWork, opens, validDraft, validVolume, validIssue, RECORD_LIMIT, workById } from './maker-model.js'
 import { foundingShelf } from './maker-shelf.js'
 import { actions, button, html, primary, small, note, wrap, text } from './ui.js'
 import { uid, letter } from './state.js'
@@ -23,11 +23,7 @@ function transcript(d) {
 function capacity(s) {
   if(s.studio.works.length+Number(!!s.studio.pending)>=RECORD_LIMIT)throw Object.assign(Error('full'),{reason:'full'})
 }
-function validateReply(data) {
-  if(!data||typeof data.reply!=='string'||!Array.isArray(data.chips)||!data.chips.every(v=>typeof v==='string'))throw Error('reply')
-  if(data.drawing && (!validDrawing(data.drawing.parts)||typeof data.drawing.title!=='string'||!data.drawing.proof))throw Error('sketch')
-  if(data.proposal && (!Number.isInteger(data.proposal.cover)||data.proposal.cover<0||data.proposal.cover>5||!data.proposal.proof))throw Error('proposal')
-}
+
 export function makerChat(ctx) {
   const {state:s,handlers:h,world:w,message}=ctx
   let editing='',recording='',job=false,current='',firstError=''
@@ -140,11 +136,12 @@ export function makerChat(ctx) {
       const outgoing={op:book?'interview':'sketch',history:d.history,message:content}
       if(!book&&d.drawing)outgoing.drawing=d.drawing
       const answer=await request(outgoing)
-      validateReply(answer)
+      if(!answer||typeof answer.reply!=='string')throw Error('reply')
       const history=[...d.history,{role:'me',text:content},{role:'host',text:answer.reply}].slice(-12)
       const updated={history,chips:answer.chips}
       if(book&&answer.proposal)updated.proposal=answer.proposal
       if(!book&&(answer.drawing||d.drawing))updated.drawing=answer.drawing||d.drawing
+      if(!validDraft(key,updated))throw Object.assign(Error('reply'),{reason:'format'})
       await change(ctx,n=>{n.studio.drafts[key]=updated})
       delete memory[key]
       if(editing!==key)message(host(key)+'から返事が届いたよ。')

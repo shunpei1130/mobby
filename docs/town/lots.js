@@ -36,12 +36,16 @@ function relocate(o, area, blocks) {
 }
 export function openLots(s) {
   const defaults = new Map(startLayout().map(o => [o.uid, o]))
+  const displaced = new Set()
   for (const o of s.layout) {
     if (o.area !== 'plaza' || !moved.some(([key, x, z]) => key === o.id && Math.abs(o.x) === x && o.z === z)) continue
     const original = defaults.get(o.uid)
     if (original?.id !== o.id) continue
     const { area, x, z } = original
-    if (area !== 'plaza' && s.layout.some(b => b.area === area && distance(b, original) < b.r + o.r + .04)) continue
+    if (s.layout.some(b => b !== o && b.area === area && distance(b, original) < margin(b) + margin(o) + .03)) {
+      displaced.add(o)
+      continue
+    }
     Object.assign(o, { x, z, area })
   }
   for (const area of ['plaza', 'room']) {
@@ -49,7 +53,7 @@ export function openLots(s) {
     const reserved = fixed.filter(x => x.type === 'studio' || x.type === 'stand')
     const blocked = o => reserved.some(d => distance(d, o) < d.r + margin(o) ||
       distance(entrance(d), o) < .42 + o.r || (doorLike(o) && distance(entrance(o), d) < d.r + .42))
-    const pending = all.filter(blocked)
+    const pending = all.filter(o => displaced.has(o) || blocked(o))
     let keep = all.filter(o => !pending.includes(o))
     const byNorth = (a, b) => Number(doorLike(a))-Number(doorLike(b)) || a.z-b.z
     // A furniture wall on a previously valid alternate path can cut off the north exits.

@@ -81,15 +81,32 @@ export function makerMarket(ctx) {
   }
   h.buyCharm=async id=>{
     if(doing||current!=='confirm'||selected?.id!==id||!available(selected))return
+    const item=selected
     doing='purchase'
     try {
+      // A cached public shelf may outlive the maker's consent to list a piece.
+      if(!item.original){
+        sheet(ctx,'市場棚',busy('まだ棚にあるか確認しているよ')+note('確認中に閉じると購入をやめます。'),'',{clean:leave})
+        current='buy:'+id
+        const check=await request({op:'available',id})
+        if(current!=='buy:'+id||selected!==item)return
+        if(check.available!==true){
+          if(check.available!==false)throw Error('check')
+          stock=stock?.filter(v=>v.id!==id)
+          show()
+          message('棚から下がったよ。コインは使っていないよ。')
+          return
+        }
+      }
       if(s.studio.works.length+Number(!!s.studio.pending)>=RECORD_LIMIT)throw Object.assign(Error('full'),{reason:'full'})
-      if(!await change(ctx,n=>buyDesign(n,selected)))return
+      if(!await change(ctx,n=>buyDesign(n,item))){if(current==='buy:'+id)show();return}
       ctx.sound.reward()
-      h.work('shop_'+id)
+      if(current==='confirm'||current==='buy:'+id)h.work('shop_'+id)
       message('もちものに届いたよ！')
-    }catch(e){message(failText(e))}
-    finally{doing=''}
+    }catch(e){
+      if(current==='buy:'+id)h.inspectCharm(id)
+      message(failText(e))
+    }finally{doing=''}
   }
   h.listWork=id=>{
     const v=workById(s,id)
