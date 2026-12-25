@@ -185,3 +185,100 @@
     width: max-content;
   }
 }
+
+.trail-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+  color: #836042;
+  margin: -3px 2px 6px;
+}
+.trail-caption span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.trail-map {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(268px, 75vw, 344px);
+  border-radius: 23px;
+  background: radial-gradient(#ffffff6b 1.3px, transparent 1.6px) 0 0 / 14px 14px,
+    linear-gradient(175deg,#afe0f1,#d3eef4);
+  box-shadow: inset 0 2px 2px #7ec1d478;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.trail-map .trail-land {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.trail-pin {
+  position: absolute;
+  translate: -50% -50%;
+  width: 23%;
+  min-width: 44px;
+  height: 46px;
+  flex-direction: column;
+  border-radius: 18px;
+  gap: 0;
+  font-size: 11px;
+  font-size: clamp(10px, 3.5cqw, 13px);
+  white-space: nowrap;
+  font-weight: 900;
+  color: #63442e;
+  line-height: 1.3;
+}
+.trail-pin svg {
+  box-sizing: border-box;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  padding: 1px;
+  border-radius: 50%;
+  background: #fff9e7;
+  border: 2px solid var(--pin-rim,#efb974);
+  margin-bottom: -4px;
+}
+.trail-pin span {
+  border: 1px solid var(--pin-rim,#efb974);
+  border-radius: 12px;
+  background: #fffdf1;
+  padding: 2px 5px;
+  min-width: 90%;
+  box-shadow: 0 2px 0 #ae79453b;
+}
+.trail-pin.atlas-atelier,.trail-pin.atlas-press {
+  width: 30%;
+}
+.trail-pin.atlas-atelier,.trail-pin.atlas-renai {--pin-rim: #e89a81}
+.trail-pin.atlas-press,.trail-pin.atlas-love {--pin-rim: #bd9ed7}
+.trail-pin.atlas-night {--pin-rim: #8199ca}
+.trail-pin.atlas-stan,.trail-pin.atlas-room {--pin-rim: #65b8a0}
+.trail-pin.atlas-room span {background: #f2ffed}
+.trail-dot,.trail-caption span::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #ed5249;
+  box-shadow: 0 0 0 2px #da564252, 0 2px 4px #87412444;
+  pointer-events: none;
+}
+.trail-dot {
+  position: absolute;
+  translate: -50% -50%;
+  z-index: 1;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .trail-map {
+    height: clamp(250px, calc(94dvh - 112px), 320px);
+  }
+  .trail-pin {font-size: 12px}
+}

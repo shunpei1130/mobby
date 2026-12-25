@@ -20,6 +20,8 @@ const glyphs = {
   play: '<path fill="#fff1c2" d="M4 15c2-10 6-9 12-7 7-2 11-3 13 8l1 7q0 8-10-2h-8Q1 31 2 23Z"/><path d="M7 14h6m-3-3v6"/><circle fill="#ff8b75" cx="23" cy="13" r="1.6"/><circle fill="#71d5b6" cx="20" cy="16" r="1.6"/>',
   mail: '<rect x="2" y="6" width="28" height="21" rx="4" fill="#fff4d8"/><path d="m4 9 12 9L28 9"/><path d="m4 25 8-9m16 9-8-9"/><circle cx="16" cy="17" r="4" fill="#f28583"/>',
   walk: '<path fill="#8d6542" d="M11 16Q4 20 4 10T10 2q5 2 1 14Zm-4 4 5-1q0 6-5 3Z"/><path fill="#8d6542" d="M21 24q-5-13 2-14t6 9q-1 7-8 5Zm0 3 5 1q-4 5-5-1Z"/>',
+  keyring:
+    '<circle cx="10" cy="8.5" r="6.4" fill="#ffcd65"/><circle cx="10" cy="8.5" r="3.6" fill="#fff9ea" stroke-width="1.1"/><path d="m13 12 3 4" stroke-width="2.8"/><path fill="#ff938d" d="M15 16c-2-5 5-8 7-3 5-2 8 4 4 7 5 3 1 10-4 7-1 5-9 4-9-1-6 1-7-7-2-8q1-2 4-2Z"/><circle cx="18.5" cy="21" r="3.5" fill="#ffe588"/><path d="m16 19 1-.6" stroke="#fffbe0"/>',
   craft:
     '<path fill="#d49956" d="M19 12 7 29Q2 30 3 25l13-16Z"/><path fill="#b1c4d4" d="m11 7 5-5 13 10-5 7-4-3 1-2Z"/>',
   seed: '<path d="M16 29V14"/><path fill="#88cc79" d="M16 18Q1 21 3 7q13 0 13 11ZM16 13Q15 3 29 3q0 13-13 10Z"/><path fill="#e7ad70" d="M6 30q9-11 20 0Z"/>',

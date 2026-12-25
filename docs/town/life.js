@@ -7,7 +7,6 @@ import {
   ball,
   box,
   cylinder,
-  wire,
   shade,
   ring,
   badge,
@@ -22,7 +21,7 @@ import { mobby } from './mobby.js'
 import { flower } from './architecture.js'
 import { design } from './wardrobe.js'
 import { dyes } from './props.js'
-import { indoors, nearestFree, distance, pathfind } from './map.js'
+import { indoors, bridgeLift, nearestFree, distance, pathfind } from './map.js'
 import { dayArea, profile } from './residents.js'
 import { title, candidates, hats, index } from './goods.js'
 import { specimen, crop } from './wild.js'
@@ -32,8 +31,8 @@ const drops = {
     ['cotton', -1.59, 4.39],
     ['cotton', 1.38, 3.84],
     ['cotton', -1.79, 2.46],
-    ['petal', 3.21, 0.36],
-    ['bug', -4.1, 0.487]
+    ['petal', 4.51, 2.54],
+    ['bug', -4.58, 2.56]
   ],
   garden: [
     ['petal', 4.64, -2.27],
@@ -137,7 +136,9 @@ function neighbor(ctx, id, i, occupied) {
   const gift = s.layout.find(o => o.area === w.area && o.id === 'gift' + p.index)
   const first = (nap && bed) ||
     gift ||
-    (i === 0 && { x: -1.77, z: 1.06 }) || { x: (r() - 0.5) * 10, z: (r() - 0.5) * 10 }
+    (i === 0 && { x: -1.77, z: 1.06 }) ||
+    (w.area === 'plaza' && { x: (r() - .5) * 15, z: r() * 11 - 6 }) ||
+    { x: (r() - 0.5) * 10, z: (r() - 0.5) * 10 }
   const others = [...w.blocks, ...occupied]
   let point = nearestFree(w.area, others, { x: first.x, z: first.z + (gift || nap ? 1.28 : 0) })
   if (!point || !pathfind(w.area, w.blocks, w.player, point, 1.11)) {
@@ -216,7 +217,8 @@ function neighbor(ctx, id, i, occupied) {
     const delta = angle - heading
     heading += Math.atan2(sin(delta), cos(delta)) * (1 - Math.exp(-dt * 6))
     a.root.rotation.y = heading
-    a.root.position.set(info.x, napping ? 0.376 : nap ? clamp(1 - distance(info, bed)) * 0.376 : 0, info.z)
+    const rest = napping ? 0.376 : nap ? clamp(1 - distance(info, bed)) * 0.376 : 0
+    a.root.position.set(info.x, rest + bridgeLift(w.area, info.x, info.z), info.z)
     const speaking = ctx.edit?.name === 'chat' && ctx.edit.companion === id
     const napPhoto = ctx.edit?.nap && ctx.edit.companion === id
     const pose = speaking
@@ -325,38 +327,24 @@ function landmark(ctx, x, z, i) {
   }
 }
 function skyDetail(ctx) {
-  const { world: w, state: s, time: t } = ctx
+  const { world: w, time: t } = ctx
   if (indoors(w.area)) return null
   const r = random(32451),
     snow = t.weather === 3,
     rain = t.weather === 2
-  const count = s.settings.low ? 44 : rain ? 226 : 111
+  const count = ctx.state.settings.low ? 44 : rain ? 226 : 111
   const g = group(w.root)
   if (t.period === 3 || w.area === 'stroll') {
     for (let i = 0; i < 99; i++)
       ball(g, 0xfff2b8, r() * 48 - 24, 3 + r() * 10, -9 - r() * 8, 0.031 + r() * 0.058)
   }
-  if (s.points >= 8 && w.area === 'plaza') {
-    for (let d of [-1, 1]) {
-      const x = d * 5.99
-      for (let k of [-1, 1]) cylinder(g, 0xb77343, x, 1.466, k * 1.635, 0.044, 2.93)
-      wire(
-        g,
-        0xfff7da,
-        [
-          [x, 2.913, -1.661],
-          [x, 2.711, 0],
-          [x, 2.913, 1.665]
-        ],
-        0.03
-      )
-      for (let j = -3; j <= 3; j++)
-        badge(g, dyes[(j + 3) % 8], 'star', x, 2.543 + j * j * 0.021, j * 0.487, 0.15)
-    }
-  }
   bake(g)
   const positions = new Float32Array(count * 3)
-  for (let i = 0; i < count; i++) positions.set([r() * 24 - 12, r() * 13, r() * 21 - 11], i * 3)
+  const square = w.area === 'plaza'
+  for (let i = 0; i < count; i++) {
+    const x = square ? r() * 32 - 16 : r() * 24 - 12
+    positions.set([x, r() * 13, square ? r() * 32 - 16 : r() * 21 - 11], i * 3)
+  }
   const geo = new T.BufferGeometry(),
     attr = new T.BufferAttribute(positions, 3)
   geo.setAttribute('position', attr)

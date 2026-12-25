@@ -1,8 +1,9 @@
-import { guided, ready, unlocked } from './steps.js'
+import { guided, ready, unlocked, visibleInTown } from './steps.js'
 import { plaza } from './edition.js'
 import {
   $,
   button,
+  html,
   small,
   primary,
   row,
@@ -22,7 +23,7 @@ import {
   icon,
   splitAt
 } from './ui.js'
-import { places, required } from './map.js'
+import { places, required, houses, studioDoors, riverZ } from './map.js'
 import { festivalsUI } from './festivals.js'
 import { catching } from './stage.js'
 import { kind, index, title, candidates, festivals, habitat } from './goods.js'
@@ -56,7 +57,7 @@ const activities = {
   plaza: [plaza.house + '・お祭り・採集', 'stan'],
   garden: ['畑で花や果物を育てよう', 'seed'],
   room: ['表札・屋根の色・部屋の模様替え', 'home'],
-  atelier: ['小さな工房・市場棚', 'craft'],
+  atelier: ['小さな工房・市場棚', 'keyring'],
   press: ['本づくり・本棚', 'book'],
   market: ['屋台・図書館・掲示板・郵便局・ゲームセンター', 'shop'],
   woods: ['小さな池で釣り・虫とり・木の枝集め', 'bug'],
@@ -65,6 +66,78 @@ const activities = {
   loft: ['増築した部屋を飾ろう', 'home'],
   stroll: ['星と街灯の散歩道', 'night'],
   lookout: ['空にいちばん近い場所で写真を撮ろう', 'photo']
+}
+
+// Project the playable island onto a pocket map. Use the same river and
+// coordinates for both editions, including a home the player has moved.
+function townMap(s, w) {
+  const x = v => 170 + v * 11.1
+  const y = v => 135 + v * 8.7
+  const at = (u, v) => 'left:' + (u / 3.4) + '%;top:' + (v / 2.7) + '%'
+  const river = Array.from({ length: 69 }, (_, i) => {
+    const u = i * 5
+    return u + ',' + y(riverZ((u - 170) / 11.1)).toFixed(1)
+  }).join(' ')
+  const venueIcons = { visitHome: 'mail', craft: 'craft', playMenu: 'play', album: 'photo', events: 'night' }
+  // Offset the two northern neighbours a little so all three labels have
+  // separate finger-sized targets, even in a narrow portrait sheet.
+  const pins = houses.filter(o => visibleInTown(s, o)).map(o => ({
+    id: o.id, name: o.name,
+    u: x(o.x) + (o.z < 0 ? Math.sign(o.x) * 11 : 0),
+    v: y(o.z) - (o.z > 0 ? 2 : 7),
+    title: plaza.label(o), glyph: venueIcons[o.cmd] || o.id
+  }))
+  for (const o of studioDoors) if (unlocked(s, o.id)) pins.push({
+    id: o.id, u: x(o.x), v: y(o.z) - 6, name: o.id === 'atelier' ? 'キーホルダー' : 'ブックハウス',
+    title: o.name, glyph: o.id === 'atelier' ? 'keyring' : 'book'
+  })
+  const home = s.layout.find(o => o.id === 'home' && o.area === 'plaza')
+  let leader = ''
+  if (home && unlocked(s, 'room')) {
+    // Keep the label out of the other touch targets, even after landscaping.
+    const a = x(home.x), b = y(home.z)
+    let best = Infinity, u, v
+    for (let j = 28; j <= 244; j += 4) for (let i = 46; i <= 294; i += 4) {
+      const dist = (i - a) ** 2 + (j - b) ** 2
+      if (dist >= best || pins.some(p => Math.abs(p.u - i) < 93 && Math.abs(p.v - j) < 54)) continue
+      u = i
+      v = j
+      best = dist
+    }
+    if (best > 20 ** 2) leader = `<path d="M${a} ${b} L${u} ${v}" stroke="#af7040" stroke-dasharray="3 4" stroke-width="3"/><circle cx="${a}" cy="${b}" r="5" fill="#bd6839"/>`
+    pins.push({ id: 'room', u, v, name: '自分の家', title: s.home.name, glyph: 'home' })
+  }
+  const water = `<polyline points="${river}" stroke="#85cdd7" stroke-width="22"/>
+    <polyline points="${river}" stroke="#abe4ee" stroke-width="15"/>
+    <polyline points="${river}" stroke="#f7ffff" stroke-width="2" stroke-dasharray="6 21"/>`
+  const trees = [[33,59],[21,78],[310,58],[321,72],[134,81],[211,84],
+    [25,216],[47,232],[242,222],[268,234],[283,218],[302,211]].map(([u,v],i) =>
+    `<g transform="translate(${u} ${v})"><ellipse cy="7" rx="10" ry="4" fill="#649b534a"/>
+    <path d="M0 -1v8" stroke="#9b7555" stroke-width="4"/>
+    <circle cy="-5" r="9" fill="${i%3 ? '#6bb685' : '#ef9e95'}"/>
+    <circle cx="-2" cy="-8" r="7" fill="${i%3 ? '#88cf91' : '#f9b6a4'}"/></g>`).join('')
+  const marker = w.area === 'plaza'
+    ? `<span class="trail-dot" style="${at(x(w.player.x),y(w.player.z))}" aria-label="現在地"></span>` : ''
+  return `<div class="trail-caption">家をタップして出かけよう${marker ? '<span>現在地</span>' : ''}</div>
+    <div class="trail-map">
+      <svg class="trail-land" aria-hidden="true" viewBox="0 0 340 270" preserveAspectRatio="none">
+        <ellipse cx="170" cy="137" rx="170" ry="130" fill="#fff2d0"/>
+        <ellipse cx="170" cy="134" rx="169" ry="128" fill="#bfdf92"/>
+        <g stroke-linecap="round" fill="none">
+          <path d="M170 45Q157 80 170 135T180 256M22 130Q82 117 170 135T320 129M71 56Q102 117 170 85Q226 99 265 57M66 167Q116 174 170 135Q224 177 273 166" stroke="#ffedbd" stroke-width="11"/>
+          <circle cx="170" cy="134" r="32" fill="#fff1c6" stroke="#f0ce97" stroke-width="4"/>
+          <circle cx="170" cy="134" r="17" fill="#80cfda" stroke="#e5b589" stroke-width="4"/>
+          <path d="M160 132q3-9 10 1 7-10 10-1m-10 2v-15" stroke="#fff" stroke-width="4"/>
+          ${water}
+          <rect x="151" y="185" width="38" height="34" rx="5" fill="#f4bc81" stroke="#aa7251" stroke-width="2"/>
+          <path d="M154 192h32m-32 7h32m-32 7h32m-32 7h32" stroke="#c58254" stroke-width="2"/>
+          <path d="M152 187v30m36-30v30" stroke="#a96747" stroke-width="4"/>
+        </g>${trees}${leader}
+      </svg>
+      ${pins.map(p => `<button type="button" class="trail-pin atlas-${p.id}" data-cmd="mapDoor:${p.id}"
+        aria-label="${html(p.title)}" style="${at(p.u,p.v)}">${icon(p.glyph)}<span>${html(p.name)}</span></button>`).join('')}
+      ${marker}
+    </div>`
 }
 
 export function activitiesUI(ctx) {
@@ -84,6 +157,12 @@ export function activitiesUI(ctx) {
           : 'garden'
         : sources[id]
   }
+  h.mapDoor = id => {
+    if (!ready(s, 13)) return
+    const house = houses.find(o => o.id === id)
+    if (house && visibleInTown(s, house)) return route(plaza.command(house))
+    if (id === 'room' || studioDoors.some(o => o.id === id)) return route('go:' + id)
+  }
   h.map = () => {
     const list = destinations.filter(area => unlocked(s, area)).map(area => {
       const open = s.points >= (required[area] || 0),
@@ -102,7 +181,7 @@ export function activitiesUI(ctx) {
     })
     show(
       '街の地図',
-      actions(
+      townMap(s, w) + actions(
         small('friends', '住民を探す', 'friend'),
         small('plots', '畑を見る', 'seed'),
         small('trip', 'おでかけ', 'cloud')

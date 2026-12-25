@@ -13,10 +13,12 @@ import { house } from './architecture.js'
 import { prop } from './props.js'
 import {
   houses,
+  islandRadius,
+  bridgeLift,
   routes,
   startPoint,
   studioDoors, roomCounters, roomStands, doorLike,
-  walkable,
+  clearStep,
   nearestFree,
   distance,
   pathfind,
@@ -86,7 +88,7 @@ export function createWorld(canvas, actions = {}) {
       }
     })
   }
-  const player = { x: 0, z: 5.96, a: 0 },
+  const player = { ...startPoint('plaza'), a: 0 },
     target = new T.Vector3(),
     ray = new T.Raycaster()
   const plane = new T.Plane(new T.Vector3(0, 1, 0), 0)
@@ -159,6 +161,9 @@ export function createWorld(canvas, actions = {}) {
     cancel()
     clearShot()
     area = id
+    const extent = area === 'plaza' ? islandRadius + 1 : 13
+    Object.assign(sunlight.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent })
+    sunlight.shadow.camera.updateProjectionMatrix()
     if (studioArea(area)) {
       lighting(1)
       canvas.style.background = area==='press'
@@ -231,8 +236,10 @@ export function createWorld(canvas, actions = {}) {
     zoom += clamp(want - zoom, -dt * 1.085, dt * 1.085)
     const f = clamp(zoom),
       k = f * f * (3 - 2 * f)
+    const square = area === 'plaza'
     const overview = editing
-      ? Math.max(25.4, 21.34 / ratio)
+      ? square ? Math.max(35.5, 31.2 / ratio) : Math.max(25.4, 21.34 / ratio)
+      : square ? Math.max(26.5, 22.82 / ratio) + (height < 420 && ratio > 1 ? .9 : 0)
       : studioArea(area) ? Math.max(12.4, 10.31 / ratio, height < 520 ? 15 : 0)
       : Math.max(
           19.18,
@@ -243,18 +250,30 @@ export function createWorld(canvas, actions = {}) {
     view = overview + (close - overview) * k
     let pitch = (((editing ? 55 : studioArea(area) ? 36 + k*11 : 47) - 23 * k) * PI) / 180
     const front = clamp(k * 1.35)
+    // In a wide window, make room for the front yard above the bottom controls.
+    const wideFrame = square && !editing ? clamp((ratio - .72) * 3.4) * (1 - front) : 0
+    pitch -= wideFrame * .092
     target.x += (player.x - target.x) * (1 - Math.exp(-dt * 8))
     target.z += (player.z - target.z) * (1 - Math.exp(-dt * 8))
     let x = (target.x + focusX) * front,
-      z = target.z * front - 0.61
+      z = target.z * front - 0.61 + wideFrame * (height < 550 ? 3.33 : 2.35)
     let y = 1.21 + view * ((ratio > 0.95 ? -0.006 : 0.02) - 0.006 * front)
+    // When the player walks beyond the opening view, the camera still
+    // follows at overview scale (including with reduced motion enabled).
+    if (square && !editing) {
+      const safeX = Math.max(0, overview * ratio * .5 - 2.05)
+      const safeZ = Math.max(0, overview * (.5 - Math.min(.29, 120 / height)) / sin(pitch) - 2.25)
+      x += (1 - front) * (target.x - clamp(target.x, -safeX, safeX))
+      z += (1 - front) * (target.z - clamp(target.z, -safeZ, Math.max(5.3, safeZ)))
+    }
     if (editing) y += (1 - front) * (-0.78 - y)
     else if (area === 'plaza' && (!locked || conversation) && k < 1) {
       const margin = height <= 720 && ratio >= 0.6 ? 102 : height < 740 ? 177 : 0
-      const free = height * (0.5 - (6.57 * sin(pitch) + y * cos(pitch)) / overview)
+      const startZ = startPoint(area).z
+      const free = height * (0.5 - ((startZ + 0.61) * sin(pitch) + y * cos(pitch)) / overview)
       y -= ((1 - front) * Math.max(0, margin - free) * view) / (height * cos(pitch))
       if (ratio < 1 && width <= 1000) {
-        const feet = height * (0.5 + ((5.96 - z) * sin(pitch) + y * cos(pitch)) / view)
+        const feet = height * (0.5 + ((startZ - z) * sin(pitch) + y * cos(pitch)) / view)
         const controls = height < 711 ? 193 : 223
         y -= ((1 - front) * Math.max(0, feet - height + controls) * view) / (height * cos(pitch))
       }
@@ -295,7 +314,7 @@ export function createWorld(canvas, actions = {}) {
     path = route
     pending = isItem ? to : null
     if (!isItem) {
-      aim.position.set(pos.x, 0, pos.z)
+      aim.position.set(pos.x, bridgeLift(area, pos.x, pos.z), pos.z)
       aim.visible = true
     }
     return true
@@ -465,11 +484,12 @@ export function createWorld(canvas, actions = {}) {
       const len = Math.hypot(x, z)
       const dx = (x / len) * step,
         dz = (z / len) * step
-      if (walkable(area, blocks, player.x + dx, player.z + dz)) {
+      const canMove = (x, z) => clearStep(area, blocks, player, { x, z })
+      if (canMove(player.x + dx, player.z + dz)) {
         player.x += dx
         player.z += dz
-      } else if (walkable(area, blocks, player.x + dx, player.z)) player.x += dx
-      else if (walkable(area, blocks, player.x, player.z + dz)) player.z += dz
+      } else if (canMove(player.x + dx, player.z)) player.x += dx
+      else if (canMove(player.x, player.z + dz)) player.z += dz
       else {
         path = []
         pending = null
@@ -485,7 +505,7 @@ export function createWorld(canvas, actions = {}) {
     last = ts
     time += dt
     if (!paused && !locked) move(dt)
-    avatar.root.position.set(player.x, lift, player.z)
+    avatar.root.position.set(player.x, lift + bridgeLift(area, player.x, player.z), player.z)
     avatar.root.rotation.y = player.a
     avatar.animate(time, dt, walking && !paused, pose, pull)
     if (!reduced) {

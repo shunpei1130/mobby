@@ -1,12 +1,29 @@
 import { plaza } from './edition.js'
 import { studioArea } from './maker-model.js'
 // A world unit is roughly half the height of Mobby. North is -z.
+// The plaza is one continuous island. All distances use the same world units
+// as furniture, so a larger island doesn't make the character or the doors taller.
+export const islandRadius = 15.2
+export const bridge = { z: 7.72, halfWidth: 1.48, halfLength: 1.59 }
+export const waterHalfWidth = 1.02
+export function riverZ(x) {
+  const bank = Math.max(0, Math.abs(x) - bridge.halfWidth)
+  return bridge.z + Math.sign(x) * 0.46 * Math.sin(bank * 0.89) - 0.016 * bank * bank
+}
+// Keep both ramps clear even when a player lays down a rug or a path tile.
+export const onBridge = (x, z, pad = 0) =>
+  Math.abs(x) < bridge.halfWidth + pad && Math.abs(z - bridge.z) < bridge.halfLength + pad
+export function bridgeLift(area, x, z) {
+  if (area !== 'plaza' || Math.abs(x) > bridge.halfWidth) return 0
+  const ramp = (bridge.halfLength - Math.abs(z - bridge.z)) / 0.31 + 0.5
+  return 0.115 * Math.max(0, Math.min(1, ramp))
+}
 export const houses = [
-  { id: 'school', x: 0, z: -6.62, a: 0 },
-  { id: 'love', x: -5.13, z: -3.28, a: 0.45 },
-  { id: 'stan', x: 5.13, z: -3.28, a: -0.45 },
-  { id: 'renai', x: -5.14, z: 3.64, a: 0.52 },
-  { id: 'night', x: 5.14, z: 3.64, a: -0.52 }
+  { id: 'school', x: 0, z: -9.55, a: 0 },
+  { id: 'love', x: -6.92, z: -8.45, a: 0.44 },
+  { id: 'stan', x: 6.66, z: -8.75, a: -0.36 },
+  { id: 'renai', x: -9.17, z: 3.09, a: 0.91 },
+  { id: 'night', x: 9.18, z: 3.42, a: -0.82 }
 ].map(o => ({ ...o, ...plaza.buildings[o.id], type: plaza.type, r: 1.52 }))
 export const places = {
   plaza: plaza.name,
@@ -23,7 +40,7 @@ export const places = {
   lookout: '空の見晴らし台'
 }
 export const studioDoors = ['atelier', 'press'].map((id, i) => ({
-  id, type: 'studio', name: places[id], x: i ? 2.1 : -2.1, z: -4.3, r: 1.34, a: i ? -.21 : .21
+  id, type: 'studio', name: places[id], x: i ? 7.18 : -7.38, z: i ? -2.29 : -2.61, r: 1.34, a: i ? -.54 : .49
 }))
 export const roomStands = [
   { id: 'realbox', type: 'stand', name: '現実世界へBOX', x: 3.35, z: 1.2, a: -.26, r: 1.08 },
@@ -43,11 +60,11 @@ export const edges = {
   atelier: [['plaza', 0, 4.77]],
   press: [['plaza', 0, 4.77]],
   plaza: [
-    ['garden', -8.64, 0],
-    ['market', 8.64, 0],
-    ['woods', -3.63, -8.46],
-    ['beach', 0, 8.95],
-    ['lookout', 3.63, -8.46, 180]
+    ['garden', -13.17, -0.38],
+    ['market', 13.17, -0.38],
+    ['woods', -4.25, -12.67],
+    ['beach', 1.22, 13.45],
+    ['lookout', 4.25, -12.67, 180]
   ],
   garden: [['plaza', 8.64, 0]],
   market: [['plaza', -8.64, 0]],
@@ -74,29 +91,29 @@ export const required = { loft: 30, stroll: 80, lookout: 180 }
 export const indoors = area => area === 'room' || area === 'loft' || studioArea(area)
 export const initialFurniture = [
   ['plaza', 'fountain', 0, -0.22],
-  ['plaza', 'lamp', -2.51, 3.21],
-  ['plaza', 'lamp', 2.51, 3.21, 2],
-  ['plaza', 'lamp', -2.81, 0.94],
-  ['plaza', 'lamp', 2.81, 0.94, 2],
-  ['plaza', 'bench', 3.215, -1.77],
-  ['plaza', 'bench', -3.215, -1.77],
-  ['plaza', 'flowers', -2.57, 4.38],
-  ['plaza', 'flowers', 2.57, 4.38],
+  ['plaza', 'lamp', -3.72, 4.37],
+  ['plaza', 'lamp', 3.72, 4.37, 2],
+  ['plaza', 'lamp', -5.33, -1.08],
+  ['plaza', 'lamp', 5.29, -0.93, 2],
+  ['plaza', 'bench', 3.56, -2.48, -0.24],
+  ['plaza', 'bench', -3.56, -2.48, 0.24],
+  ['plaza', 'flowers', -4.48, 4.69],
+  ['plaza', 'flowers', 4.48, 4.69],
   ...Array.from({ length: 6 }, (_, i) => [
     'garden',
     'plot' + i,
     ((i % 3) - 1) * 2.67,
     Math.floor(i / 3) * 2.32 - 0.62
   ]),
-  ['plaza', 'home', 3.53, 7.3, -0.573, 0, 0.86],
-  ['plaza', 'hedge', -2.74, 5.49],
-  ['plaza', 'hedge', 2.74, 5.49],
-  ['plaza', 'hedge', 5.85, 1.72],
-  ['plaza', 'hedge', -5.85, 1.72],
-  ['plaza', 'fence', -4.31, 6.51, -0.28],
+  ['plaza', 'home', -4.38, 10.57, 0.49, 0, 0.92],
+  ['plaza', 'hedge', -5.23, 5.21],
+  ['plaza', 'hedge', 5.23, 5.21],
+  ['plaza', 'hedge', 8.98, 0.56],
+  ['plaza', 'hedge', -8.98, 0.56],
+  ['plaza', 'fence', -5.01, 12.29, 0.23],
   ['garden', 'fence', -1.74, -5.26],
-  ['plaza', 'fence', -6.78, 1.58, 0.49],
-  ['plaza', 'fence', 6.78, 1.58, -0.49],
+  ['plaza', 'fence', -9.95, 0.42, 0.08],
+  ['plaza', 'fence', 9.95, 0.42, -0.08],
   ['garden', 'bench', -4.9, -3.6],
   ['market', 'library', -4.65, -3.75],
   ['market', 'app', 0, -6],
@@ -161,7 +178,13 @@ export const streamX = z => 3.71 + (-z - 5.32) * 0.359 + 0.303 * Math.sin(-z * 1
 export function inBounds(area, x, z, pad = 0) {
   if (!Number.isFinite(x + z)) return false
   if (indoors(area)) return Math.abs(x) <= 6 - pad && Math.abs(z) <= 5.35 - pad
-  if ((x / ((area === 'plaza' ? 9.63 : 9.72) - pad)) ** 2 + (z / (10.08 - pad)) ** 2 > 1) return false
+  if (area === 'plaza') {
+    if (x * x + z * z > (islandRadius - 1.02 - pad) ** 2) return false
+    if (z < 3.7 - pad || z > 9.6 + pad || Math.abs(x) <= bridge.halfWidth - pad) return true
+    if (onBridge(x, z, pad)) return false
+    return Math.abs(z - riverZ(x)) >= waterHalfWidth + pad * 1.14
+  }
+  if ((x / (9.72 - pad)) ** 2 + (z / (10.08 - pad)) ** 2 > 1) return false
   if (area === 'beach' && z > 7.62 - pad) return false
   if (
     area === 'woods' &&
@@ -178,6 +201,24 @@ export function walkable(area, blocks, x, z, pad = 0.36) {
     !blocks.some(b => b.r > 0 && (x - b.x) ** 2 + (z - b.z) ** 2 < (b.r + pad) ** 2)
   )
 }
+// Clip the step to the length of the bridge, then test both rails. Sampling
+// alone can miss a few centimetres of railing at either end of a diagonal.
+function crossesRail(from, dx, dz, pad) {
+  const reach = bridge.halfLength + pad
+  let start = 0, end = 1
+  if (dz === 0) {
+    if (Math.abs(from.z - bridge.z) >= reach) return false
+  } else {
+    const mid = (bridge.z - from.z) / dz, span = reach / Math.abs(dz)
+    start = Math.max(0, mid - span)
+    end = Math.min(1, mid + span)
+    if (start >= end) return false
+  }
+  const a = from.x + dx * start, b = from.x + dx * end
+  const left = Math.min(a, b), right = Math.max(a, b)
+  const inner = bridge.halfWidth - pad, outer = bridge.halfWidth + pad
+  return (left < outer && right > inner) || (left < -inner && right > -outer)
+}
 // Test the whole step. A diagonal can graze a round corner between grid points.
 export function clearStep(area, blocks, from, to, pad = 0.36) {
   const dx = to.x - from.x,
@@ -188,8 +229,10 @@ export function clearStep(area, blocks, from, to, pad = 0.36) {
     return (x - from.x - dx * u) ** 2 + (z - from.z - dz * u) ** 2 < (pad + r) ** 2
   }
   if (!inBounds(area, to.x, to.z, pad)) return false
-  if (area === 'woods') {
-    if (grazes(3.56, -2.66, 3.32)) return false
+  if (area === 'woods' && grazes(3.56, -2.66, 3.32)) return false
+  if (area === 'woods' || (area === 'plaza' && Math.max(from.z, to.z) > 3.7 - pad &&
+    Math.min(from.z, to.z) < 9.6 + pad)) {
+    if (area === 'plaza' && crossesRail(from, dx, dz, pad)) return false
     const count = Math.ceil(Math.sqrt(d2) / 0.12)
     for (let i = 1; i < count; i++)
       if (!inBounds(area, from.x + (dx * i) / count, from.z + (dz * i) / count, pad)) return false
@@ -208,43 +251,47 @@ function smooth(area, blocks, from, path) {
   }
   return result
 }
-export function pathfind(area, blocks, from, to, radius = 0.45) {
-  if (!Number.isFinite(to.x + to.z)) return null
+// One grid traversal can check all the doors during a drag, instead of
+// repeating the search for every house on every pointer movement.
+const offsets = [
+  [1, 0], [0, 1], [-1, 0], [0, -1], [-1, 1], [1, -1], [-1, -1], [1, 1]
+]
+function search(area, blocks, from, reached) {
   const step = 0.45
-  const key = (x, z) => (x + 50) * 128 + z + 50
+  // Even opposite rims of the plaza are fewer than 64 steps apart.
+  const key = (x, z) => (x + 64) * 128 + z + 64
   const origin = { x: from.x, z: from.z, i: 0, j: 0, prev: null }
-  const queue = [origin],
-    seen = new Set([key(0, 0)])
-  const offsets = [
-    [1, 0],
-    [0, 1],
-    [-1, 0],
-    [0, -1],
-    [-1, 1],
-    [1, -1],
-    [1, 1],
-    [-1, -1]
-  ]
+  const queue = [origin], seen = new Set([key(0, 0)])
   for (let i = 0; i < queue.length; i++) {
     const cur = queue[i]
-    if (distance(cur, to) <= radius) {
-      const path = []
-      for (let n = cur; n.prev; n = n.prev) path.push({ x: n.x, z: n.z })
-      return smooth(area, blocks, from, path.reverse())
-    }
+    if (reached(cur)) return cur
     for (const [di, dj] of offsets) {
-      const a = cur.i + di,
-        b = cur.j + dj,
-        id = key(a, b)
+      const a = cur.i + di, b = cur.j + dj, id = key(a, b)
       if (seen.has(id)) continue
-      const x = from.x + a * step,
-        z = from.z + b * step
+      const x = from.x + a * step, z = from.z + b * step
       if (!clearStep(area, blocks, cur, { x, z })) continue
       seen.add(id)
       queue.push({ x, z, i: a, j: b, prev: cur })
     }
   }
   return null
+}
+export function connected(area, blocks, from, targets) {
+  const pending = targets.slice()
+  return !pending.length || !!search(area, blocks, from, p => {
+    for (let i = pending.length - 1; i >= 0; i--) {
+      if ((p.x - pending[i].x) ** 2 + (p.z - pending[i].z) ** 2 <= 0.51 ** 2) pending.splice(i, 1)
+    }
+    return !pending.length
+  })
+}
+export function pathfind(area, blocks, from, to, radius = 0.45) {
+  if (!Number.isFinite(to.x + to.z)) return null
+  const end = search(area, blocks, from, cur => distance(cur, to) <= radius)
+  if (!end) return null
+  const path = []
+  for (let n = end; n.prev; n = n.prev) path.push({ x: n.x, z: n.z })
+  return smooth(area, blocks, from, path.reverse())
 }
 export function nearestFree(area, blocks, where) {
   for (let r = 0; r < 24; r += 0.36)
@@ -261,12 +308,13 @@ export function entrance(b) {
   return { x: b.x + Math.sin(a) * (b.r + 0.71), z: b.z + Math.cos(a) * (b.r + 0.71) }
 }
 export function startPoint(area) {
-  return { x: 0, z: area === 'plaza' ? 5.96 : indoors(area) ? 3.75 : 4.36 }
+  return { x: 0, z: area === 'plaza' ? 5.24 : indoors(area) ? 3.75 : 4.36 }
 }
 export function placementError(area, blocks, moving, player, points = 0) {
   if (studioArea(area)) return '飾りつけは自分の家や広場で楽しもう'
   const { x, z, r } = moving,
     margin = Math.max(0.35, r)
+  if (area === 'plaza' && onBridge(x, z, margin + 0.22)) return '橋の上と出入口はあけておこう'
   if (!inBounds(area, x, z, margin + 0.22)) return 'もう少し内側に置いてね'
   if (indoors(area) && buildingNames[moving.id]) return '建物は外に置いてね'
   if (indoors(area) && (['tree', 'fruit', 'patch'].includes(moving.id) || moving.id.startsWith('plot')))
@@ -283,8 +331,7 @@ export function placementError(area, blocks, moving, player, points = 0) {
     return '玄関の前はあけておこう'
   if (!r) return ''
   if (targets.some(t => distance(t, moving) < r + 0.82)) return '通り道をあけておこう'
-  for (const point of [...buildings.map(entrance), ...targets, ...(player ? [player] : [])]) {
-    if (!pathfind(area, all, spawn, point, 0.51)) return '通り抜けられる道を残してね'
-  }
+  const goals = [...buildings.map(entrance), ...targets, ...(player ? [player] : [])]
+  if (!connected(area, all, spawn, goals)) return '通り抜けられる道を残してね'
   return ''
 }

@@ -5,7 +5,7 @@ export const milestones = [
   [4, '雲の工房', 'craft', '空のわたで、ふかふかのクッションを作ろう。'],
   [7, '広場の新しい2軒', 'stan', 'キーホルダーと雑誌。好きなほうの家を先に開けよう。'],
   [10, 'カメラと写真館', 'photo', 'お気に入りのひとときをアルバムに残そう。'],
-  [13, '自分の家', 'home', '自分の家と、ものづくりの家が2軒とも開いたよ。BOXも見てね。'],
+  [13, '自分の家', 'home', '橋の先に自分の家ができたよ。ものづくりの家も両方開いたよ。'],
   [18, '花と果物の庭', 'seed', '種と苗が届いたよ。畑にまいたり、虫を探したりしよう。'],
   [23, 'わた雲の森', 'fish', '釣りざおを持って、森の池をのぞいてみよう。'],
   [27, 'こもれび商店街', 'shop', 'お店を選んで、好きな場所に建てよう。道や服も選べるよ。'],
@@ -96,7 +96,7 @@ export function permits(s, cmd) {
 export function nextActivity(s) {
   if (!guided(s)) return null
   const p = s.points
-  if (p >= 7 && p < 13 && !s.studio?.first) return ['makerDoors', '最初の1軒を選ぶ', 'stan', '噴水の向こうにおいで']
+  if (p >= 7 && p < 13 && !s.studio?.first) return ['makerDoors', '最初の1軒を選ぶ', 'stan', '噴水の左右にお店があるよ']
   if (p < 10) return ['seek:cotton', 'わたを探す', 'cloud', '広場を歩いてみよう']
   if (p < 13) return ['camera', '写真を残す', 'photo', 'もうすぐ自分の家ができるよ']
   if (p < 18) return s.home.name === '自分の家'

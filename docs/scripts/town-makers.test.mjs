@@ -6,7 +6,7 @@ import { startLayout } from '../town/layout.js'
 import { beginJourney, permits, visibleInTown } from '../town/steps.js'
 import { opens, studios, chooseStudio, addWork, buyDesign, arrangeWork, validStudio, validVolume, validCharm } from '../town/maker-model.js'
 import { clearDistrict } from '../town/lots.js'
-import { fixtures, roomStands, studioDoors, houses } from '../town/map.js'
+import { fixtures, roomStands, studioDoors, houses, riverZ, bridge, entrance, routes, startPoint, inBounds, clearStep, pathfind, placementError } from '../town/map.js'
 import { foundingShelf } from '../town/maker-shelf.js'
 
 const start = () => fresh(startLayout(), calendar(new Date(2026, 11, 24, 13)))
@@ -141,7 +141,7 @@ test('persisted drawings, dialogs, pending jobs and listings are checked before 
 test('a migrated plaza leaves player furniture in a former lamp’s destination alone',()=>{
   const s=start()
   delete s.studio
-  const lamp=s.layout.find(o=>o.id==='lamp'&&o.area==='plaza'&&o.x<0&&o.z===.94)
+  const lamp=s.layout.find(o=>o.uid==='s3')
   const cushion={...placed('cushion','plaza',lamp.x,lamp.z),uid:'myCushion'}
   s.layout.push(cushion)
   Object.assign(lamp,{x:-2.48,z:-4.2})
@@ -169,4 +169,64 @@ test('the bag links to the bookshelf for pending and finished works after a relo
   s.studio.pending=null
   assert.ok(addWork(s,issue))
   assert.match(bag(),link)
+})
+
+test('a walk from the fountain to the front yard must cross the bridge',()=>{
+  const area='plaza', layout=startLayout().filter(o=>o.area===area)
+  const blocks=fixtures(area).concat(layout), spawn=startPoint(area)
+  const south=entrance(layout.find(o=>o.id==='home'))
+  assert(south.z>bridge.z+bridge.halfLength)
+  assert.ok(clearDistrict(area,blocks))
+  for(const door of fixtures(area)){
+    for(const other of fixtures(area)){
+      if(door!==other)assert(Math.hypot(door.x-other.x,door.z-other.z)>5.5)
+    }
+    assert.ok(pathfind(area,blocks,south,entrance(door),.51))
+  }
+  for (const target of routes(area,Infinity))assert.ok(pathfind(area,blocks,south,target,.51))
+  const path=pathfind(area,blocks,spawn,south,.51)
+  let prev=spawn, crossed=false
+  for (const next of path){
+    assert.ok(clearStep(area,blocks,prev,next))
+    for(let i=0;i<=50;i++){
+      const x=prev.x+(next.x-prev.x)*i/50, z=prev.z+(next.z-prev.z)*i/50
+      if(Math.abs(z-riverZ(x))<.99){assert(Math.abs(x)<bridge.halfWidth);crossed=true}
+    }
+    prev=next
+  }
+  assert(crossed)
+  assert(!inBounds(area,3,riverZ(3)))
+  assert(!clearStep(area,[],{x:4,z:4},{x:4,z:11}))
+  for(const sign of [-1,1]){
+    const bank={x:sign*1.176,z:5.7683}, deck={x:sign*.726,z:6.2183}
+    assert(!clearStep(area,[],bank,deck))
+    assert(!clearStep(area,[],deck,bank))
+  }
+  assert(placementError(area,blocks,placed('rug',area,0,bridge.z),spawn))
+  assert(placementError(area,blocks,placed('lamp',area,0,bridge.z-bridge.halfLength),spawn))
+})
+test('river upgrade moves only default or obstructed lots, retaining work, room, paving and stored items',()=>{
+  const s=start()
+  delete s.plazaPlan
+  assert.ok(addWork(s,issue))
+  assert.ok(arrangeWork(s,issue.id,'box'))
+  Object.assign(s.home,{name:'花の家',roof:1})
+  s.paving.plaza={'3,-1':4}
+  const home=s.layout.find(o=>o.id==='home')
+  Object.assign(home,{x:3.53,z:7.3,a:-.573*Math.PI/2,scale:.86,r:1.48*.86})
+  const garden={...placed('cushion','plaza',-3,1.25),uid:'picnic'}
+  const water={...placed('stool','plaza',4,riverZ(4)),uid:'river'}
+  s.layout.push(garden,water)
+  s.layout=s.layout.filter(o=>o.uid!=='s5')
+  s.bag.bench=1
+  const t=resume(s)
+  assert.deepEqual(t.layout.map(o=>o.uid),s.layout.map(o=>o.uid))
+  assert.deepEqual(t.layout.find(o=>o.uid===garden.uid),garden)
+  assert.notEqual(t.layout.find(o=>o.uid===water.uid).z,water.z)
+  assert(t.layout.find(o=>o.id==='home').z>bridge.z)
+  for(const name of ['home','bag','studio','paving'])assert.deepEqual(t[name],s[name])
+  assert.deepEqual(resume(t),t)
+  assert(clearDistrict('plaza',fixtures('plaza').concat(t.layout.filter(o=>o.area==='plaza'))))
+  Object.assign(home,{x:4,z:-5,a:0})
+  assert.deepEqual(resume(s).layout.find(o=>o.id==='home'),home)
 })

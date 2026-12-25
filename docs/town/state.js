@@ -37,6 +37,7 @@ export const uid = () =>
 export function fresh(layout = [], t = calendar()) {
   return {
     version: 1,
+    plazaPlan: 2,
     studio: blankStudio(),
     home: homeOptions(),
     started: t.day,
@@ -169,10 +170,12 @@ export function normalize(s) {
     invalid()
   if (!Object.entries(s.paving).every(([area, v]) => Object.hasOwn(places, area) && map(v))) invalid()
   if (!recruitment.valid(s)) invalid()
-  if (s.studio === undefined) {
+  if (s.studio !== undefined && !validStudio(s.studio)) invalid()
+  if (s.studio === undefined || s.plazaPlan !== 2) {
     openLots(s)
-    s.studio = blankStudio()
-  } else if (!validStudio(s.studio)) invalid()
+    s.plazaPlan = 2
+    s.studio ??= blankStudio()
+  }
   s.home = homeOptions(s.home)
   if (!map(s.tips)) s.tips = {}
   return s

@@ -394,7 +394,8 @@ test('Protected doors, water and route obstruction checks', () => {
   }
   assert.ok(placementError('woods', [], { ...free, x: 3.56, z: -2.66 }, startPoint('woods')))
   assert.ok(placementError('room', [], M.placed('tailor', 'room', 1, 1), startPoint('room')))
-  assert.ok(placementError('plaza', blocks, { ...free, x: 8.64, z: 0 }, startPoint('plaza')))
+  const exit = routes('plaza', Infinity).find(r => r.id === 'market')
+  assert.ok(placementError('plaza', blocks, { ...free, x: exit.x, z: exit.z }, startPoint('plaza')))
 })
 test('Corrupt or unknown records cannot silently replace a healthy town', () => {
   assert.throws(() => M.normalize(null))

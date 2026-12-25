@@ -348,7 +348,7 @@ async function district() {
   await click('undo')
   assert.equal(await page.evaluate(() => window.townTest.edit.draft.x), bench.x)
   await page.waitForTimeout(211)
-  const house = await page.evaluate(() => window.demo.project({ x: 0, z: -6.62 }))
+  const house = await page.evaluate(() => window.demo.project(window.demo.items.find(o => o.info.id === 'school').info))
   await page.touchscreen.tap(house.x, house.y)
   assert.ok(await page.locator('[data-cmd=commit]').isDisabled())
   await snap('blocked')

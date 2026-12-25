@@ -8,6 +8,8 @@ import {
   buildingNames,
   placementError,
   inBounds,
+  islandRadius,
+  onBridge,
   indoors,
   distance,
   required
@@ -303,11 +305,12 @@ export function builder(ctx) {
     const item = from(key)
     if (!item) return h.build()
     const { id } = item
+    const scale = item.area === 'plaza' ? 47 / islandRadius : 4.5
     const mark =
       '<i class="locator" style="left:' +
-      (50 + item.x * 4.5) +
+      (50 + item.x * scale) +
       '%;top:' +
-      (50 + item.z * 4.5) +
+      (50 + item.z * scale) +
       '%">' +
       icon('stan') +
       '</i>'
@@ -439,7 +442,9 @@ export function builder(ctx) {
     const draw = w.root.userData.paint
     function brush(v) {
       if (!v || !inBounds(key, v.x, v.z)) return true
-      const pos = Math.round(v.x) + ',' + Math.round(v.z)
+      const x = Math.round(v.x), z = Math.round(v.z)
+      if (key === 'plaza' && (onBridge(x, z, .5) || !inBounds(key, x, z, .51))) return true
+      const pos = x + ',' + z
       const previous = blueprint[pos] || 0
       if (previous === active) return true
       moves.push([pos, previous])

@@ -20,7 +20,8 @@ import {
 import { flower } from './architecture.js'
 import { makerRoom } from './maker-rooms.js'
 import { studioArea } from './maker-model.js'
-import { indoors, streamX } from './map.js'
+import { indoors, streamX, islandRadius, riverZ, onBridge, inBounds } from './map.js'
+import { plazaLawn, riverside } from './meadow.js'
 import { interior, outdoors, doorway, dock } from './scenery.js'
 import { finishes, hex } from './finishes.js'
 
@@ -36,7 +37,9 @@ function pathFactor(x, z) {
 function lawn(area, season, res, home) {
   const rand = random(seeded(area + season))
   return texture(res, (ctx, n) => {
-    const scale = n / 21.6
+    const plaza = area === 'plaza'
+    const spread = plaza ? islandRadius : 11
+    const scale = n / (plaza ? 2 * spread : 21.6)
     ctx.translate(n / 2, n / 2)
     ctx.scale(scale, scale)
     const winter = season === 3,
@@ -59,18 +62,18 @@ function lawn(area, season, res, home) {
                     ? '#96d86f'
                     : '#b7df7d'
     ctx.fillStyle = grass
-    ctx.fillRect(-11, -11, 22, 22)
-    for (let i = 0; i < 280; i++) {
-      const x = rand() * 22 - 11,
-        z = rand() * 22 - 11
+    ctx.fillRect(-spread, -spread, 2 * spread, 2 * spread)
+    for (let i = 0; i < (plaza ? 520 : 280); i++) {
+      const x = (rand() * 2 - 1) * spread,
+        z = (rand() * 2 - 1) * spread
       ctx.fillStyle = rand() > 0.45 ? '#5673490c' : '#ffffbc19'
       ctx.beginPath()
       ctx.arc(x, z, rand() * 1.331, 0, TAU)
       ctx.fill()
     }
-    for (let i = 0; i < 12200; i++) {
-      const x = rand() * 22 - 11,
-        z = rand() * 22 - 11
+    for (let i = 0; i < (plaza ? 19000 : 12200); i++) {
+      const x = (rand() * 2 - 1) * spread,
+        z = (rand() * 2 - 1) * spread
       ctx.fillStyle = rand() > 0.5 ? '#fffde24d' : '#5d793628'
       ctx.fillRect(x, z, 0.018 + rand() * 0.049, 0.016 + rand() * 0.036)
     }
@@ -87,10 +90,10 @@ function lawn(area, season, res, home) {
         }
       return
     }
-    if (area === 'plaza' || area === 'market' || area === 'garden') {
+    if (plaza) return plazaLawn(ctx, rand, season)
+    if (area === 'market' || area === 'garden') {
       // Warm irregular stone paths separated by fine mortar seams.
       function road(x, z, margin) {
-        if (area === 'plaza') return pathFactor(x, z) < margin
         return Math.abs(x) < margin || Math.abs(z) < margin || Math.abs(Math.hypot(x, z) - 4.93) < margin
       }
       for (let j = -24; j <= 24; j++)
@@ -178,10 +181,10 @@ function lawn(area, season, res, home) {
 }
 function fluffyEdge(g, area) {
   const r = random(7812)
-  const count = 44
+  const count = area === 'plaza' ? 60 : 44
   for (let i = 0; i < count; i++) {
     const a = (i * TAU) / count,
-      rx = 10.5 + r() * 0.389
+      rx = (area === 'plaza' ? islandRadius : 10.5) + r() * 0.389
     const y = -1.247 + r() * 0.692
     const c = [0xfff9f2, 0xe7f4ff, 0xf9fcff, 0xfdf5fb][i % 4]
     ball(g, c, sin(a) * rx, y, cos(a) * rx, 1.05 + r() * 0.765, 0.67 + r() * 0.58, 1.246, 12)
@@ -195,11 +198,13 @@ function meadow(g, area, season) {
     season === 3 ? [0xfff8e8, 0xb3d7fc, 0xe4c2ff] : [0xffffeb, 0xff8c98, 0xffdc48, 0xfffceb, 0xa3a2ff]
   for (let i = 0; i < 102; i++) {
     const a = r() * TAU,
-      d = 2.358 + 7.52 * Math.sqrt(r()),
+      d = 2.358 + (area === 'plaza' ? 11.65 : 7.52) * Math.sqrt(r()),
       x = d * sin(a),
       z = d * cos(a)
     if (
       pathFactor(x, z) < 1.01 ||
+      (area === 'plaza' && (Math.abs(z - riverZ(x)) < 1.85 || Math.abs(x) < 2.15 ||
+        Math.abs(z) < 1.12 || (Math.abs(x) < 8 && Math.abs(z) < 5.4))) ||
       (area === 'woods' &&
         (Math.hypot(x - 3.56, z + 2.66) < 3.62 || (z < -5 && Math.abs(x - streamX(z)) < 1))) ||
       (area === 'beach' && z > 7)
@@ -234,10 +239,12 @@ function pavingEditor(root, area, tex, initial) {
   orig.height = source.height
   orig.getContext('2d').drawImage(source, 0, 0)
   const ctx = source.getContext('2d')
-  const dx = source.width / (indoors(area) ? 12.6 : 21.02),
-    dz = source.height / (indoors(area) ? 11.25 : 21.02)
+  const width = area === 'plaza' ? islandRadius * 2 : 21.02
+  const dx = source.width / (indoors(area) ? 12.6 : width),
+    dz = source.height / (indoors(area) ? 11.25 : width)
   function stroke(pos, style) {
     const [a, b] = pos.split(',').map(Number)
+    if (area === 'plaza' && (onBridge(a, b, .5) || !inBounds(area, a, b, .51))) return
     const x = source.width * 0.5 + dx * (a - 0.5),
       z = source.height * 0.5 + dz * (b - 0.5)
     ctx.save()
@@ -284,10 +291,12 @@ export function terrain(scene, area, season = 0, low = false, paving, period = 1
     ground = group(root),
     trim = group(root)
   const room = indoors(area)
-  const tex = lawn(area, season, low ? 768 : 1280, home)
+  const plaza = area === 'plaza'
+  const radius = plaza ? islandRadius : 10.51
+  const tex = lawn(area, season, plaza ? (low ? 1024 : 1536) : (low ? 768 : 1280), home)
   pavingEditor(scene, area, tex, paving)
   const mat = owned(new T.MeshLambertMaterial({ map: tex }))
-  const base = mesh(root, room ? new T.PlaneGeometry(12.6, 11.25) : new T.CircleGeometry(10.51, 88), mat)
+  const base = mesh(root, room ? new T.PlaneGeometry(12.6, 11.25) : new T.CircleGeometry(radius, plaza ? 96 : 88), mat)
   base.rotation.x = -PI / 2
   base.receiveShadow = true
   if (room) {
@@ -300,16 +309,16 @@ export function terrain(scene, area, season = 0, low = false, paving, period = 1
       season === 3 ? 0xbadacb : 0x8fb457,
       [
         [0, -1.09],
-        [9.474, -1.09],
-        [10.35, -0.686],
-        [10.53, -0.153],
-        [10.51, -0.005]
+        [radius - 1.036, -1.09],
+        [radius - .16, -0.686],
+        [radius + .02, -0.153],
+        [radius, -0.005]
       ],
       64
     )
     fluffyEdge(ground, area)
     meadow(trim, area, season)
-    scene.userData.ambient = outdoors(root, area, season, period, low)
+    scene.userData.ambient = plaza ? riverside(root, trim, season, low) : outdoors(root, area, season, period, low)
   }
   bake(ground)
   bake(trim)

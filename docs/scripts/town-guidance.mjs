@@ -357,6 +357,20 @@ async function journey() {
   await click('map')
   assert.equal(await page.locator('[data-cmd="go:garden"]').count(),1)
   assert.equal(await page.locator('[data-cmd="go:woods"]').count(),0)
+  assert.equal(await page.locator('.trail-pin').count(), 8)
+  for (const [width, height] of [[320,568],[568,320],[390,844],[844,390]]) {
+    await page.setViewportSize({width,height})
+    await page.waitForTimeout(240)
+    const clear = await page.locator('.trail-pin').evaluateAll(nodes => {
+      const zones = nodes.map(el => el.getBoundingClientRect())
+      return zones.every(a => a.width >= 44 && a.height >= 44 && zones.every(b =>
+        a === b || a.right <= b.left || a.left >= b.right || a.top >= b.bottom || a.bottom <= b.top))
+    })
+    assert.ok(clear, 'Separate map targets at ' + width + 'x' + height)
+  }
+  await page.setViewportSize({width:390,height:844})
+  await click('mapDoor:school')
+  assert.equal(await page.locator('#heading').textContent(),'学校診断の家')
   await close()
   await click('menu')
   await click('playMenu')
