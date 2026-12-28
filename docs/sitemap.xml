@@ -1,75 +1,99 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.mobby.online/</loc>
-    <lastmod>2026-04-28</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/" />
   </url>
   <url>
-    <loc>https://www.mobby.online/16night</loc>
-    <lastmod>2026-04-28</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://www.mobby.online/16school/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16school/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16school/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16school/" />
   </url>
   <url>
-    <loc>https://www.mobby.online/16school</loc>
-    <lastmod>2026-04-28</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://www.mobby.online/16school/mama/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16school/mama/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16school/mama/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16school/mama/" />
   </url>
   <url>
-    <loc>https://www.mobby.online/16stan</loc>
-    <lastmod>2026-04-28</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://www.mobby.online/16love/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16love/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16love/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16love/" />
+  </url>
+  <url>
+    <loc>https://www.mobby.online/16stan/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16stan/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16stan/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16stan/" />
+  </url>
+  <url>
+    <loc>https://www.mobby.online/16renai/index.html</loc>
+  </url>
+  <url>
+    <loc>https://www.mobby.online/16night/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16night/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16night/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16night/" />
   </url>
   <url>
     <loc>https://www.mobby.online/16fear</loc>
-    <lastmod>2026-03-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://www.mobby.online/16love</loc>
-    <lastmod>2026-04-28</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.mobby.online/16nyako</loc>
-    <lastmod>2026-11-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.mobby.online/korea/</loc>
-    <lastmod>2026-04-28</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <loc>https://www.mobby.online/16ml/</loc>
   </url>
   <url>
     <loc>https://www.mobby.online/company</loc>
-    <lastmod>2026-01-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://www.mobby.online/privacy</loc>
-    <lastmod>2026-01-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://www.mobby.online/terms</loc>
-    <lastmod>2026-01-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://www.mobby.online/tokusho</loc>
-    <lastmod>2026-01-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://www.mobby.online/korea/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/" />
+  </url>
+  <url>
+    <loc>https://www.mobby.online/korea/16school/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16school/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16school/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16school/" />
+  </url>
+  <url>
+    <loc>https://www.mobby.online/korea/16school/mama/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16school/mama/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16school/mama/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16school/mama/" />
+  </url>
+  <url>
+    <loc>https://www.mobby.online/korea/16love/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16love/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16love/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16love/" />
+  </url>
+  <url>
+    <loc>https://www.mobby.online/korea/16night/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16night/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16night/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16night/" />
+  </url>
+  <url>
+    <loc>https://www.mobby.online/korea/16stan/</loc>
+    <xhtml:link rel="alternate" hreflang="ja-JP" href="https://www.mobby.online/16stan/" />
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://www.mobby.online/korea/16stan/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.mobby.online/16stan/" />
   </url>
 </urlset>
