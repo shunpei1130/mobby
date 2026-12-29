@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { waitUntil } from "@vercel/functions";
 import { readRawBody, verifyLineSignature } from "./line-ai/_line.js";
-import { generateOpenAITurn, modelLabel } from "./_matsuru-openai.js";
+import { generateOpenAITurn, modelLabel, useGateway } from "./_matsuru-openai.js";
 import { normalizeLineMessageText, truncateText } from "./line-ai/_text.js";
 import { detectSafetyRisk, buildSafetyReply } from "./line-ai/_safety.js";
 import { todayKey, dailyTotalLimit, dailyUserLimit } from "./line-ai/_rate-limit.js";
@@ -17,7 +17,7 @@ export const config = { api: { bodyParser: false } };
 // Messaging API channel for @373otocc. This is distinct from its LINE Login channel.
 const CHANNEL_ID = "2013158594";
 const ns = "matsuru:chat:v1:";
-const greeting = "マツルモビーだよ！推し活が大好きなAIだよ🩷\n\n診断結果を連携した人は「私の診断結果は？」って聞いてみてね！\n推し活モビー診断の途中の人へ💡「友だち登録を確認しました」と出たら、元のSafariやChromeに戻ってね。診断結果が自動で出るよ！\n\n推し活のこと、楽しく話そう！最近、推しを見て「やっぱり好き！」ってなったのはどんなとき？\n\n写真や1分以内のボイスも送ってね！ボイスには文字でお返事するよ。お返事はOpenAIのGPT-6 Lunaで作るよ。写真の確認やボイスの文字起こしにもOpenAIを使って、使えないときはGoogleのGeminiを使うよ。チケットのコードや個人情報は隠してね。\n推しや予定、話してくれた思い出を覚えるよ。「思い出を忘れて」で思い出だけ消せるよ。「覚えてること」で確認、「全部忘れて」で削除、「記憶オフ」でいつでも止められるよ。";
+const greeting = () => "マツルモビーだよ！推し活が大好きなAIだよ🩷\n\n診断結果を連携した人は「私の診断結果は？」って聞いてみてね！\n推し活モビー診断の途中の人へ💡「友だち登録を確認しました」と出たら、元のSafariやChromeに戻ってね。診断結果が自動で出るよ！\n\n推し活のこと、楽しく話そう！最近、推しを見て「やっぱり好き！」ってなったのはどんなとき？\n\n写真や1分以内のボイスも送ってね！ボイスには文字でお返事するよ。お返事は"+(useGateway() ? "Vercel AI Gateway経由で" : "")+"OpenAIのGPT-6 Lunaで作るよ。写真の確認やボイスの文字起こしにもOpenAIを使って、使えないときはGoogleのGeminiを使うよ。チケットのコードや個人情報は隠してね。\n推しや予定、話してくれた思い出を覚えるよ。「思い出を忘れて」で思い出だけ消せるよ。「覚えてること」で確認、「全部忘れて」で削除、「記憶オフ」でいつでも止められるよ。";
 const persona = `あなたは「マツルモビー」。推し活モビー診断から遊びに来た人とLINEで話す、推し活が大好きなピンクのふわふわのAIキャラ。片目がカメラで、赤いはっぴに鈴、手にはペンライトとトレカ。好きな瞬間を一緒に覚えていたい。名前や見た目の話も、聞かれた時か自然な流れの時だけ。「モビチ」とは別のキャラクター。
 友達同士の自然な日本語。相手の話から一つ具体的な言葉を拾って気持ちを返す。ふだんは1〜3文、絵文字は必要なら1つ程度。連投は一つの話として聞く。最後の相づちだけに反応せず、全体の大事な部分に一度だけ返す。明らかに話の途中なら短く続きを待つ。「ありがとう」などで会話を閉じる人を質問で引き止めない。質問は多くても1つ。毎回質問で終えない。敬語やテンションは相手に合わせて。前置きや見出し、Markdown、定型の自己紹介や宣伝は不要。
 例：初めて現場に行くと聞いたら「初現場、開演前に照明が落ちる瞬間までドキドキだね…！持ち物いっしょに確認する？」。落選した人にはまず残念な気持ちに寄り添い、すぐに励まさない。推しが誰でも、名乗りたくなくても歓迎。アイドル、アニメ、配信、スポーツ、マイペースな応援も大切に。お金や回数で愛を比べない。遠征の持ち物、手紙の言葉などは具体的に手伝う。
@@ -85,7 +85,7 @@ async function generateTurn(message, snapshot, today, image, audio, started=Date
   // Keep time for the second provider, memory commit and LINE reply.
   const remaining=()=>Math.max(1,42000-(Date.now()-started));
   return withBackup(image ? "photo" : "chat",
-    async()=>checkedTurn(await primary(args,Math.min(14000,Math.max(1000,remaining()-9500))),image,modelLabel),
+    async()=>checkedTurn(await primary(args,Math.min(14000,Math.max(1000,remaining()-9500))),image,modelLabel()),
     async()=>checkedTurn(await geminiTurn(args,Math.min(10500,remaining())),image,"Gemini"));
 }
 
@@ -192,7 +192,7 @@ async function handleEvent(event, workers) {
   if (!replyToken || !["follow","message"].includes(type)) return;
   const eventKey = ns + "event:" + digest(webhookEventId || message?.id || replyToken);
   if (await redis("SET", eventKey, "1", "NX", "EX", 86400) !== "OK") return;
-  if (type === "follow") return line("message/reply",{replyToken,messages:messages(greeting)});
+  if (type === "follow") return line("message/reply",{replyToken,messages:messages(greeting())});
   const markAsReadToken = typeof message?.markAsReadToken === "string" ? message.markAsReadToken.trim() : "";
   if (markAsReadToken) {
     // Use this account's token. Read receipts must never block queued replies.
@@ -311,7 +311,7 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).end();
   const secret = process.env.MATSURU_LINE_CHANNEL_SECRET;
-  if (!secret || (!process.env.MATSURU_OPENAI_API_KEY?.trim() && !process.env.GEMINI_API_KEY?.trim()) || !process.env.MATSURU_REDIS_REST_TOKEN ||
+  if (!secret || (!useGateway() && !process.env.MATSURU_OPENAI_API_KEY?.trim() && !process.env.GEMINI_API_KEY?.trim()) || !process.env.MATSURU_REDIS_REST_TOKEN ||
       !process.env.MATSURU_REDIS_REST_URL) return res.status(503).end();
   const raw = await readRawBody(req);
   if (!verifyLineSignature(raw, req.headers["x-line-signature"], secret)) return res.status(401).end();

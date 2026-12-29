@@ -1,5 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { withBackup, geminiTranscript, providerError } from "./_matsuru-gemini.js";
+import { openAITranscript } from "./_matsuru-openai.js";
+import { withBackup, geminiTranscript } from "./_matsuru-gemini.js";
 
 export const moods = "cheer swoon tears win hug love sleep study cake".split(" ");
 export const mediaGuide = `
@@ -36,25 +37,6 @@ export async function download(message, token) {
 
 export function transcribe(bytes, facts) {
   return withBackup("transcript",()=>openAITranscript(bytes,facts),()=>geminiTranscript(bytes));
-}
-
-async function openAITranscript(bytes, facts) {
-  const form=new FormData();
-  const mp3=bytes.toString("ascii",0,3)==="ID3" || bytes[0]===255;
-  form.append("file",new Blob([bytes],{type:mp3?"audio/mpeg":"audio/mp4"}),mp3?"voice.mp3":"voice.m4a");
-  form.append("model","gpt-transcribe");
-  form.append("languages[]","ja");
-  form.append("prompt","日本語の推し活に関する会話。現場、ライブ、初参戦、当落、ファンサ、遠征、うちわなど。聞こえた言葉だけを書き起こす。");
-  for(const name of ["ライブ","推し活","初参戦","メンカラ","ファンサ","マツルモビー",...facts.filter(x=>x.kind==="oshi").slice(-5).map(x=>x.subject)])
-    form.append("keywords[]",name);
-  const r=await fetch("https://api.openai.com/v1/audio/transcriptions",{
-    method:"POST",redirect:"error",signal:AbortSignal.timeout(8500),
-    headers:{Authorization:"Bearer "+process.env.MATSURU_OPENAI_API_KEY.trim()},body:form
-  });
-  if(!r.ok)return providerError(r);
-  const text=(await r.json()).text?.trim();
-  if(!text)throw Error();
-  return text;
 }
 
 export function imageMessage(mood){

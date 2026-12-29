@@ -14,7 +14,6 @@ export async function providerError(response) {
 // Never retry LINE delivery, Redis operations or a safety refusal on another provider.
 export async function withBackup(kind, primary, secondary) {
   try {
-    if (!process.env.MATSURU_OPENAI_API_KEY?.trim()) throw Error("missing primary key");
     return await primary();
   } catch(error) {
     if (error?.blocked || !process.env.GEMINI_API_KEY?.trim()) throw error;
