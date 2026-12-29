@@ -5,12 +5,11 @@ import { generateOpenAITurn, modelLabel } from "./_matsuru-openai.js";
 import { normalizeLineMessageText, truncateText } from "./line-ai/_text.js";
 import { detectSafetyRisk, buildSafetyReply } from "./line-ai/_safety.js";
 import { todayKey, dailyTotalLimit, dailyUserLimit } from "./line-ai/_rate-limit.js";
-import { download, transcribe, mediaGuide, playbackReply, enrich, imageMessage } from "./_matsuru-media.js";
-import { withBackup, geminiTurn, geminiTranscript, geminiSpeech } from "./_matsuru-gemini.js";
-import { encodeVoice, voiceMessage } from "./_matsuru-voice.js";
+import { download, transcribe, mediaGuide, replyMessages, imageMessage } from "./_matsuru-media.js";
+import { withBackup, geminiTurn } from "./_matsuru-gemini.js";
 import { enqueue, quietEnd } from "./_matsuru-pacing.js";
 import { redis } from "./_matsuru-redis.js";
-import { updateFacts, readMemory, storeTurn, clearMemory, publicMemory, memoryCommand, clearedReplies,
+import { readMemory, storeTurn, clearMemory, publicMemory, memoryCommand, clearedReplies,
   chatKey, memoryGuide, memoryContext } from "./_matsuru-memory.js";
 
 export const config = { api: { bodyParser: false } };
@@ -18,7 +17,7 @@ export const config = { api: { bodyParser: false } };
 // Messaging API channel for @373otocc. This is distinct from its LINE Login channel.
 const CHANNEL_ID = "2013158594";
 const ns = "matsuru:chat:v1:";
-const greeting = "マツルモビーだよ！推し活が大好きなAIだよ🩷\n\n診断結果を連携した人は「私の診断結果は？」って聞いてみてね！\n推し活モビー診断の途中の人へ💡「友だち登録を確認しました」と出たら、元のSafariやChromeに戻ってね。診断結果が自動で出るよ！\n\n推し活のこと、楽しく話そう！最近、推しを見て「やっぱり好き！」ってなったのはどんなとき？\n\n写真や1分以内のボイスも送れるよ！「声で返して」でAI音声も届けるね。お返事はOpenAIのGPT-6 Lunaで作るよ。OpenAIが使えないときはGoogleのGeminiを使うよ。写真や音声も同じだよ。チケットのコードや個人情報は隠してね。\n推しや予定、話してくれた思い出を覚えるよ。「思い出を忘れて」で思い出だけ消せるよ。「覚えてること」で確認、「全部忘れて」で削除、「記憶オフ」でいつでも止められるよ。";
+const greeting = "マツルモビーだよ！推し活が大好きなAIだよ🩷\n\n診断結果を連携した人は「私の診断結果は？」って聞いてみてね！\n推し活モビー診断の途中の人へ💡「友だち登録を確認しました」と出たら、元のSafariやChromeに戻ってね。診断結果が自動で出るよ！\n\n推し活のこと、楽しく話そう！最近、推しを見て「やっぱり好き！」ってなったのはどんなとき？\n\n写真や1分以内のボイスも送ってね！ボイスには文字でお返事するよ。お返事はOpenAIのGPT-6 Lunaで作るよ。写真の確認やボイスの文字起こしにもOpenAIを使って、使えないときはGoogleのGeminiを使うよ。チケットのコードや個人情報は隠してね。\n推しや予定、話してくれた思い出を覚えるよ。「思い出を忘れて」で思い出だけ消せるよ。「覚えてること」で確認、「全部忘れて」で削除、「記憶オフ」でいつでも止められるよ。";
 const persona = `あなたは「マツルモビー」。推し活モビー診断から遊びに来た人とLINEで話す、推し活が大好きなピンクのふわふわのAIキャラ。片目がカメラで、赤いはっぴに鈴、手にはペンライトとトレカ。好きな瞬間を一緒に覚えていたい。名前や見た目の話も、聞かれた時か自然な流れの時だけ。「モビチ」とは別のキャラクター。
 友達同士の自然な日本語。相手の話から一つ具体的な言葉を拾って気持ちを返す。ふだんは1〜3文、絵文字は必要なら1つ程度。連投は一つの話として聞く。最後の相づちだけに反応せず、全体の大事な部分に一度だけ返す。明らかに話の途中なら短く続きを待つ。「ありがとう」などで会話を閉じる人を質問で引き止めない。質問は多くても1つ。毎回質問で終えない。敬語やテンションは相手に合わせて。前置きや見出し、Markdown、定型の自己紹介や宣伝は不要。
 例：初めて現場に行くと聞いたら「初現場、開演前に照明が落ちる瞬間までドキドキだね…！持ち物いっしょに確認する？」。落選した人にはまず残念な気持ちに寄り添い、すぐに励まさない。推しが誰でも、名乗りたくなくても歓迎。アイドル、アニメ、配信、スポーツ、マイペースな応援も大切に。お金や回数で愛を比べない。遠征の持ち物、手紙の言葉などは具体的に手伝う。
@@ -90,7 +89,7 @@ async function generateTurn(message, snapshot, today, image, audio, started=Date
     async()=>checkedTurn(await geminiTurn(args,Math.min(10500,remaining())),image,"Gemini"));
 }
 
-// Synthetic LINE verification only. Read back an actual ephemeral MP3 before validating it.
+// Validate a reaction image and synthetic text without messaging a LINE user.
 async function verifyMedia(empty,today) {
   const picture=imageMessage("cake");
   const fetchBytes=async url=>{
@@ -102,8 +101,6 @@ async function verifyMedia(empty,today) {
   const image="data:image/jpeg;base64,"+jpg.toString("base64");
   const photo=await generateTurn("写真を送ったよ。",empty,today,image);
   console.info("[matsuru] photo="+/ケーキ|いちご|イチゴ|苺|ろうそく|ロウソク/.test(photo.reply));
-  const voice=await voiceMessage("初めてのライブで、推しからファンサをもらったよ！","cheer",11000);
-  const bytes=await fetchBytes(voice.originalContentUrl);
   // Exercise failover with synthetic content only. Never toggle live credentials.
   const outage=async()=>{throw Object.assign(Error("test outage"),{status:503});};
   const check=async(name,fn)=>{
@@ -113,14 +110,9 @@ async function verifyMedia(empty,today) {
   await Promise.all([
     check("chat",async()=> (await generateTurn("わたしの推しはソラネだよ。",empty,today,null,false,Date.now(),outage)).updates.some(f=>f.kind==="oshi"&&f.subject==="ソラネ")),
     check("photo",async()=> /ケーキ|いちご|イチゴ|苺|ろうそく|ロウソク/.test((await generateTurn("写真を送ったよ。",empty,today,image,false,Date.now(),outage)).reply)),
-    check("transcript",async()=> /ファンサ|ライブ/.test(await geminiTranscript(bytes))),
-    check("voice",async()=>encodeVoice(await geminiSpeech("ライブ楽しんできてね！","cheer",9500),false).duration>300)
   ]);
-  const transcript=await transcribe(bytes,[]);
-  const memory=await generateTurn(transcript,empty,today);
-  const moments=updateFacts([],memory,transcript,today);
-  await line("message/validate/reply",{messages:[...messages(photo.reply),picture,voice]});
-  console.info("[matsuru] MP3 retrieved, LINE media valid, speech="+/ファンサ|手を振/.test(transcript)+" moment="+moments.some(x=>x.kind==="moment"));
+  await line("message/validate/reply",{messages:[...messages(photo.reply),picture]});
+  console.info("[matsuru] LINE text and image valid");
 }
 
 // Only signed, empty requests from LINE's webhook verifier reach this check.
@@ -280,8 +272,9 @@ async function respond(key,replyToken,message,started,pending,batch){
   if (!photo && !audio && !await quota()) return reply(limited);
   const text = Array.from(input).length>500 && batch?.ids.length>1 ?
     truncateText(input,230)+"…"+Array.from(input).slice(-269).join("") : truncateText(input,500);
-  const replay = !photo && !audio && playbackReply(text,snapshot.history);
-  if (replay) return reply(replay);
+  if (!photo && /^(?:声|ボイス|音声)で返して[。！!？?〜～]*$/.test(text)) {
+    return reply("お返事は文字で送るね。ボイスはこれまでどおり聞けるよ🩷");
+  }
   let turn;
   try {
     turn = await generateTurn(text,snapshot,today,image,audio,started);
@@ -289,8 +282,7 @@ async function respond(key,replyToken,message,started,pending,batch){
     console.error("[matsuru] generation failed", Number(error.status) || 0);
     return reply("ごめんね、今ちょっとお返事がうまく届かないみたい。少し待って、もう一度話しかけてね。");
   }
-  if (pending && !await pending.current()) return;
-  const output = await enrich(turn,text,snapshot,started,today);
+  const output = replyMessages(turn,text,snapshot);
   if (pending && !await pending.finish()) return;
   const sourceHash = batch ? batch.ids.map(id=>digest("message:"+id)) :
     message.id ? digest("message:" + message.id) : undefined;

@@ -28,7 +28,7 @@ globalThis.fetch=async (url,options)=>{
   return Response.json({});
 };
 const event=(id,type,token)=>({type:"message",source:{type:"user",userId:"test"},
-  replyToken:id,webhookEventId:id,message:{id,type,markAsReadToken:token,text:"声聞こえない"}});
+  replyToken:id,webhookEventId:id,message:{id,type,markAsReadToken:token,text:"ライブ楽しみ"}});
 const sticker=event("1","sticker","sticker");
 await processEvents([sticker,sticker,event("2","sticker",""),{...event("3","sticker","skip"),mode:"standby"}],true);
 assert.deepEqual(reads,["sticker"]);

@@ -187,7 +187,7 @@ export async function readMemory(key, today) {
   const p = raw ? JSON.parse(raw) : {};
   const state = { epoch:p.epoch || "", off:Boolean(p.off), turns:p.turns || 0,
     diagnoses:p.off ? [] : p.diagnoses || [],
-    lastReaction:p.lastReaction, lastVoice:p.lastVoice,
+    lastReaction:p.lastReaction,
     days:p.days || 0, last:p.last || "", seen:p.seen || [], facts:currentFacts(p.facts || [],today) };
   return { history:history.map(row => JSON.parse(row)), raw, state };
 }
@@ -245,7 +245,6 @@ export async function storeTurn(key, snapshot, turn, text, today, sourceHash) {
       clear = state.facts.some(f=>!next.facts.includes(f)) && /忘れ|消し|削除|覚えない|取り消/.test(text);
       if (clear) next.epoch = randomUUID();
       next.lastReaction = turn.reaction || "none";
-      if (turn.voiced) next.lastVoice = today+":"+next.lastReaction;
       next.turns++;
       if (next.last !== today) next.days++;
       next.last = today;

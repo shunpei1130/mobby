@@ -32,7 +32,6 @@ const take = `
 local tail=redis.call("LINDEX",KEYS[1],-1)
 if not tail or cjson.decode(tail).owner~=ARGV[1] then return 0 end
 if ARGV[2]=="finish" then return redis.call("DEL",KEYS[1]) end
-if ARGV[2]=="current" then return 1 end
 return redis.call("LRANGE",KEYS[1],0,-1)`;
 
 export async function enqueue(key,owner,msg,time) {
@@ -53,7 +52,6 @@ export async function enqueue(key,owner,msg,time) {
       return {message:photo || audio || {type:"text",text:caption},caption,photo,audio,
         ids:parts.map(p=>p.id).filter(Boolean)};
     },
-    current:()=>run("current"),
     finish:()=>run("finish")
   };
 }

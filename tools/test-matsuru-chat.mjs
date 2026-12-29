@@ -150,6 +150,8 @@ await processEvents([{...event(a),type:"follow"},first,first,event(a,"初めて"
 assert.equal(sent.length,4);
 assert.match(sent[0], /マツルモビー.*AI/);
 assert.match(sent[0], /Safari/);
+assert.match(sent[0], /ボイスには文字で/);
+assert.doesNotMatch(sent[0], /声で返して|AI音声/);
 assert.match(sent[0], /OpenAIのGPT-6 Luna/);
 assert.match(sent[0], /使えないときはGoogleのGemini/);
 assert.deepEqual(requests[1].map(m=>m.role),["user","assistant","user"]);
@@ -200,7 +202,7 @@ global.fetch=async(url,options)=>{
     alternateCalls++;
     if(mode==="down")return new Response(null,{status:503});
     const data=JSON.parse(options.body);
-    if(data.response_format?.type==="audio")return Response.json({steps:[{type:"model_output",content:[{type:"audio",data:Buffer.alloc(24000).toString("base64")}]}]});
+    assert.equal(data.response_format,undefined);
     const text=data.generationConfig.responseJsonSchema?JSON.stringify({reply:"代替返信",updates:[],remove:[],reaction:"none"}):"ライブ";
     return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]});
   }

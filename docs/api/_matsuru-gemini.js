@@ -73,22 +73,3 @@ export async function geminiTranscript(bytes){
     generationConfig:{maxOutputTokens:1200}
   },8000);
 }
-
-export async function geminiSpeech(text,mood,timeout){
-  const response=await post("interactions",{
-    model:"gemini-3.8-flash-lite-tts",store:false,
-    input:[{type:"user_input",content:[{type:"text",text,annotations:[{type:"speech_metadata",
-      style:mood==="hug"?"Gentle, comforting Japanese":"Bright, friendly Japanese, slightly high pitch"}]}]}],
-    response_format:{type:"audio"},generation_config:{speech_config:[{voice:"Kore"}]}
-  },timeout);
-  const part=response.steps?.filter(s=>s.type==="model_output").flatMap(s=>s.content||[]).find(p=>p.type==="audio");
-  if (!part?.data) throw Error("missing speech");
-  let pcm=Buffer.from(part.data,"base64");
-  if(pcm.toString("ascii",0,4)==="RIFF"){
-    const offset=pcm.indexOf("data",12);
-    if(offset<0 || pcm.readUInt32LE(24)!==24000 || pcm.readUInt16LE(22)!==1 || pcm.readUInt16LE(34)!==16) throw Error("unexpected wav");
-    pcm=pcm.subarray(offset+8);
-  }
-  if(pcm.length<6000 || pcm.length>48000*16 || pcm.length%2) throw Error("speech length");
-  return pcm;
-}
